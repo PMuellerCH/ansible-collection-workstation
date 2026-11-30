@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.1](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.2.0...3.2.1) (2026-11-30)
+
+
+### Miscellaneous
+
+* **deps:** update dependency renovate-mcp to v2.2.5 ([#254](https://github.com/PMuellerCH/ansible-collection-workstation/issues/254)) ([b899024](https://github.com/PMuellerCH/ansible-collection-workstation/commit/b899024295651f38f4039144d806bbc6346edf97))
+
+
+### Refactoring
+
+* remove the Kiro team configuration option from ai_cli ([#256](https://github.com/PMuellerCH/ansible-collection-workstation/issues/256)) ([c94c94f](https://github.com/PMuellerCH/ansible-collection-workstation/commit/c94c94f816f7a94eb59ddeb55a29d0a23a12af5b))
+
 ## [3.2.0](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.1.0...3.2.0) (2026-11-30)
 
 
