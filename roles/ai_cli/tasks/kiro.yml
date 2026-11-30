@@ -189,11 +189,3 @@
       tags: [kiro, ai_cli]
   when: ai_cli_kiro_sandbox_enabled
   tags: [kiro, ai_cli]
-
-- name: Install the Kiro team configuration
-  ansible.builtin.include_tasks:
-    file: kiro_team_config.yml
-    apply:
-      tags: [kiro, ai_cli]
-  when: ai_cli_kiro_team_config_repo | length > 0
-  tags: [kiro, ai_cli]
