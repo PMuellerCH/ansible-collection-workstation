@@ -22,7 +22,7 @@
     name: open-vm-tools
     state: present
   become: true
-  when: ansible_virtualization_type == "VMware"
+  when: ansible_facts["virtualization_type"] == "VMware"
   tags: [system, base]
 
 - name: Create autostart directory
@@ -31,7 +31,7 @@
     state: directory
     mode: "0755"
   become: false
-  when: ansible_virtualization_type == "VMware"
+  when: ansible_facts["virtualization_type"] == "VMware"
   tags: [system, base]
 
 - name: Deploy vmware-user autostart entry (clipboard integration)
@@ -46,7 +46,7 @@
       X-GNOME-Autostart-enabled=true
       NoDisplay=false
   become: false
-  when: ansible_virtualization_type == "VMware"
+  when: ansible_facts["virtualization_type"] == "VMware"
   tags: [system, base]
 
 - name: Remove update-notifier (suppresses GUI update popups)
