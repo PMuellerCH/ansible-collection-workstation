@@ -4,8 +4,11 @@
 # pinned version — see the digest-checksum note in README. Installs both `yazi`
 # and its companion `ya` CLI, apt-held like any other installed .deb, same
 # pattern as trivy in code_quality_tools and dust above.)
-- name: Get installed yazi version
-  ansible.builtin.command: yazi --version
+- name: Get installed yazi package version
+  # Query dpkg, not `yazi --version`: the upstream binary embeds a stale version
+  # string (26.9.1 reports "Yazi 26.1.22"), so the pinned version never matched
+  # and the .deb was re-downloaded on every run.
+  ansible.builtin.command: dpkg-query --show --showformat=${Version} yazi
   register: cli_tools_yazi_current_version
   changed_when: false
   failed_when: false

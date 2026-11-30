@@ -36,7 +36,6 @@
     checksum: "{{ cli_tools_bat_theme_checksum }}"
     mode: "0644"
   become: false
-  when: cli_tools_bat_enabled
+  when: cli_tools_bat_enabled and not ansible_check_mode
   notify: Rebuild bat cache
-  ignore_errors: "{{ ansible_check_mode }}"
   tags: [bat, cli_tools]

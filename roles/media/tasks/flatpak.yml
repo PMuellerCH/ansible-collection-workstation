@@ -18,4 +18,4 @@
     flatpakrepo_url: https://flathub.org/repo/flathub.flatpakrepo
     method: system
   become: true
-  ignore_errors: "{{ ansible_check_mode }}"
+  when: not ansible_check_mode
