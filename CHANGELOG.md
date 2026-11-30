@@ -1,5 +1,37 @@
 # Changelog
 
+## [3.2.0](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.1.0...3.2.0) (2026-11-30)
+
+
+### Features
+
+* add the Kiro sandbox and optional team configuration to ai_cli ([#239](https://github.com/PMuellerCH/ansible-collection-workstation/issues/239)) ([fd4550e](https://github.com/PMuellerCH/ansible-collection-workstation/commit/fd4550eea938070152c79e1ee5a3381928de0592))
+* force-install uBlock Origin and gate the Bitwarden extension in browser policies ([#237](https://github.com/PMuellerCH/ansible-collection-workstation/issues/237)) ([8309b60](https://github.com/PMuellerCH/ansible-collection-workstation/commit/8309b60d8a45930cae0f855717c9fa20c0d96935))
+
+
+### Bug Fixes
+
+* default OpenCode to an existing Mistral model ([#234](https://github.com/PMuellerCH/ansible-collection-workstation/issues/234)) ([b783a68](https://github.com/PMuellerCH/ansible-collection-workstation/commit/b783a68bd4943a73097bd2d1eb25e2ffec32287d))
+* tolerate the claude-code npm postinstall EEXIST and verify the installed version ([#235](https://github.com/PMuellerCH/ansible-collection-workstation/issues/235)) ([5d3e861](https://github.com/PMuellerCH/ansible-collection-workstation/commit/5d3e861f5473038a90e96fe2b8a8bdb088b0c5a3))
+* use ansible_facts for the virtualization type in base ([#253](https://github.com/PMuellerCH/ansible-collection-workstation/issues/253)) ([f0215c9](https://github.com/PMuellerCH/ansible-collection-workstation/commit/f0215c94981bd8cb669a9aaa0cc4d1490f223b69))
+
+
+### Miscellaneous
+
+* **deps:** update dependency anomalyco/opencode to v2.4.3 ([#247](https://github.com/PMuellerCH/ansible-collection-workstation/issues/247)) ([eddc290](https://github.com/PMuellerCH/ansible-collection-workstation/commit/eddc2909073244bdf0997b7ce0a42737619e8ed5))
+* **deps:** update dependency aws/aws-cli to v2.42.5 ([#241](https://github.com/PMuellerCH/ansible-collection-workstation/issues/241)) ([b95c7bb](https://github.com/PMuellerCH/ansible-collection-workstation/commit/b95c7bba08ff303ea1eec8cecf3e956fcec712bc))
+* **deps:** update dependency aws/aws-cli to v2.42.6 ([#248](https://github.com/PMuellerCH/ansible-collection-workstation/issues/248)) ([e225b6e](https://github.com/PMuellerCH/ansible-collection-workstation/commit/e225b6eff2f6c326c3494a0866ea1be78dc0d905))
+* **deps:** update dependency aws/aws-cli to v2.42.7 ([#250](https://github.com/PMuellerCH/ansible-collection-workstation/issues/250)) ([0852a54](https://github.com/PMuellerCH/ansible-collection-workstation/commit/0852a545c9f662e57aa06d86583d4fa9fa5afa18))
+* **deps:** update dependency boto3 to v1.44.13 ([#242](https://github.com/PMuellerCH/ansible-collection-workstation/issues/242)) ([ccf495c](https://github.com/PMuellerCH/ansible-collection-workstation/commit/ccf495c7844187bf522b4004875230c8e1022f55))
+* **deps:** update dependency boto3 to v1.44.14 ([#249](https://github.com/PMuellerCH/ansible-collection-workstation/issues/249)) ([ecd91b5](https://github.com/PMuellerCH/ansible-collection-workstation/commit/ecd91b5343ee2869e0fa78f59cdad44697deb7b7))
+* **deps:** update dependency boto3 to v1.44.15 ([#251](https://github.com/PMuellerCH/ansible-collection-workstation/issues/251)) ([d26dc7b](https://github.com/PMuellerCH/ansible-collection-workstation/commit/d26dc7b8a3cc9a001ca41fe5366c5b60ca1fad81))
+* **deps:** update dependency community.postgresql to v5.1.3 ([#240](https://github.com/PMuellerCH/ansible-collection-workstation/issues/240)) ([b835ce9](https://github.com/PMuellerCH/ansible-collection-workstation/commit/b835ce98441e1edd4d0051e7d42b38a05e79f1a7))
+* **deps:** update dependency nektos/act to v0.2.99 ([#243](https://github.com/PMuellerCH/ansible-collection-workstation/issues/243)) ([62576f4](https://github.com/PMuellerCH/ansible-collection-workstation/commit/62576f4a394f8d6ab9aed05fa77b3b299d2888d9))
+* **deps:** update dependency pipx to v1.19.2 ([#244](https://github.com/PMuellerCH/ansible-collection-workstation/issues/244)) ([8d04914](https://github.com/PMuellerCH/ansible-collection-workstation/commit/8d049143dbe6eda754463d6ef4afb21672e10dc0))
+* **deps:** update dependency renovate-mcp to v2.2.3 ([#245](https://github.com/PMuellerCH/ansible-collection-workstation/issues/245)) ([3eb3b8f](https://github.com/PMuellerCH/ansible-collection-workstation/commit/3eb3b8f40c9bede3fce8ec3c1950d25649363b78))
+* **deps:** update dependency renovate-mcp to v2.2.4 ([#246](https://github.com/PMuellerCH/ansible-collection-workstation/issues/246)) ([a5bd90d](https://github.com/PMuellerCH/ansible-collection-workstation/commit/a5bd90d40915c2c336c3db9d04a438962ae68998))
+* **deps:** update dependency zsuroy/ctty to v1.4.1 ([#236](https://github.com/PMuellerCH/ansible-collection-workstation/issues/236)) ([203a06c](https://github.com/PMuellerCH/ansible-collection-workstation/commit/203a06c87c9fa3c1830764b92fedfba49a99cad4))
+
 ## [3.1.0](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.0.0...3.1.0) (2026-11-26)
 
 
