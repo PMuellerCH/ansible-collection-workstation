@@ -18,10 +18,6 @@ betterbird_carddav_name: ""
 betterbird_profile_base: "{{ ansible_facts['env']['HOME'] }}/.var/app/eu.betterbird.Betterbird/.thunderbird"
 betterbird_profile_dir: "{{ betterbird_profile_base }}/profile.default"
 
-# hunspell-de-ch: Swiss German spell checker (system package for Hunspell-based apps)
-# renovate: datasource=deb depName=hunspell-de-ch registryUrl=http://archive.ubuntu.com/ubuntu?suite=noble&components=main,universe&binaryArch=amd64
-betterbird_hunspell_de_ch_version: "20161207-12"
-
 # Spell check dictionary extension (addons.thunderbird.net — no Renovate datasource available)
 # Check for updates at: https://addons.thunderbird.net/en-US/thunderbird/addon/dictionary-german-swiss/
 # The URL below is for dictionary version 2.1 (addons.thunderbird.net file id 1021547); when updating,
