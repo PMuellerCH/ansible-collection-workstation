@@ -12,6 +12,14 @@
   when: cli_tools_moor_enabled
   tags: [moor, cli_tools]
 
+- name: Decide whether moor needs installing
+  ansible.builtin.set_fact:
+    cli_tools_moor_needs_install: >-
+      {{ cli_tools_moor_enabled and
+         (cli_tools_moor_current_version.rc | default(1) != 0 or
+          cli_tools_moor_version not in cli_tools_moor_current_version.stdout | default('')) }}
+  tags: [moor, cli_tools]
+
 - name: Fetch moor release metadata for the GitHub asset digest
   ansible.builtin.get_url:
     url: "https://api.github.com/repos/walles/moar/releases/tags/v{{ cli_tools_moor_version }}"
@@ -29,22 +37,14 @@
   # transient 5xx now and then; a few spaced retries ride out the short ones.
   retries: 3
   delay: 15
-  when: >-
-    not ansible_check_mode and
-    cli_tools_moor_enabled and
-    (cli_tools_moor_current_version.rc != 0 or
-     cli_tools_moor_version not in cli_tools_moor_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]
 
 - name: Read moor release metadata
   ansible.builtin.slurp:
     path: "{{ cli_tools_dl_tmp.path }}/moor-v{{ cli_tools_moor_version }}_release.json"
   register: cli_tools_moor_release_raw
-  when: >-
-    not ansible_check_mode and
-    cli_tools_moor_enabled and
-    (cli_tools_moor_current_version.rc != 0 or
-     cli_tools_moor_version not in cli_tools_moor_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]
 
 - name: Resolve moor binary checksum from the release metadata
@@ -53,11 +53,7 @@
       {{ (cli_tools_moor_release_raw.content | b64decode | from_json).assets
          | selectattr('name', 'equalto', 'moor-v' + cli_tools_moor_version + '-linux-amd64')
          | map(attribute='digest') | select('string') | first | default('') }}
-  when: >-
-    not ansible_check_mode and
-    cli_tools_moor_enabled and
-    (cli_tools_moor_current_version.rc != 0 or
-     cli_tools_moor_version not in cli_tools_moor_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]
 
 - name: Assert GitHub published a sha256 digest for the moor binary
@@ -66,11 +62,7 @@
     fail_msg: >-
       GitHub published no sha256 digest for moor-v{{ cli_tools_moor_version }}-linux-amd64;
       cannot verify the download.
-  when: >-
-    not ansible_check_mode and
-    cli_tools_moor_enabled and
-    (cli_tools_moor_current_version.rc != 0 or
-     cli_tools_moor_version not in cli_tools_moor_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]
 
 - name: Install moor binary to /usr/local/bin
@@ -80,9 +72,5 @@
     checksum: "{{ cli_tools_moor_checksum }}"
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_moor_enabled and
-    (cli_tools_moor_current_version.rc != 0 or
-     cli_tools_moor_version not in cli_tools_moor_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]

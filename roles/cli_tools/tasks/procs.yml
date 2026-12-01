@@ -19,6 +19,14 @@
   when: cli_tools_procs_enabled
   tags: [procs, cli_tools]
 
+- name: Decide whether procs needs installing
+  ansible.builtin.set_fact:
+    cli_tools_procs_needs_install: >-
+      {{ cli_tools_procs_enabled and
+         (cli_tools_procs_current_version.rc | default(1) != 0 or
+          cli_tools_procs_version not in cli_tools_procs_current_version.stdout | default('')) }}
+  tags: [procs, cli_tools]
+
 - name: Fetch procs release metadata for the GitHub asset digest
   # dalance/procs publishes no checksum file, so the checksum is derived at run
   # time from GitHub's own per-asset digest for the pinned version (see the
@@ -39,22 +47,14 @@
   # transient 5xx now and then; a few spaced retries ride out the short ones.
   retries: 3
   delay: 15
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
 
 - name: Read procs release metadata
   ansible.builtin.slurp:
     path: "{{ cli_tools_dl_tmp.path }}/procs-{{ cli_tools_procs_version }}_release.json"
   register: cli_tools_procs_release_raw
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
 
 - name: Resolve procs archive checksum from the release metadata
@@ -63,11 +63,7 @@
       {{ (cli_tools_procs_release_raw.content | b64decode | from_json).assets
          | selectattr('name', 'equalto', 'procs-v' + cli_tools_procs_version + '-x86_64-linux.zip')
          | map(attribute='digest') | select('string') | first | default('') }}
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
 
 - name: Assert GitHub published a sha256 digest for the procs archive
@@ -76,11 +72,7 @@
     fail_msg: >-
       GitHub published no sha256 digest for procs-v{{ cli_tools_procs_version }}-x86_64-linux.zip;
       cannot verify the download.
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
 
 - name: Download procs archive
@@ -89,11 +81,7 @@
     dest: "{{ cli_tools_dl_tmp.path }}/procs-{{ cli_tools_procs_version }}.zip"
     checksum: "{{ cli_tools_procs_checksum }}"
     mode: "0644"
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
 
 - name: Install procs binary to /usr/local/bin
@@ -105,9 +93,5 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_procs_enabled and
-    (cli_tools_procs_current_version.rc != 0 or
-     cli_tools_procs_version not in cli_tools_procs_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_procs_needs_install
   tags: [procs, cli_tools]
