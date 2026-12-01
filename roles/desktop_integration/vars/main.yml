@@ -1,0 +1,4 @@
+---
+# Release asset name used for the GitHub per-asset digest lookup (github_asset_digest
+# role) and the download URL. Internal, not for overriding.
+_desktop_integration_cliphist_asset: "v{{ desktop_integration_cliphist_version }}-linux-amd64"

@@ -12,81 +12,35 @@
   when: editor_neovim_enabled
   tags: [neovim, editor]
 
-- name: Fetch neovim release metadata for the GitHub asset digest
-  ansible.builtin.get_url:
-    url: "https://api.github.com/repos/neovim/neovim/releases/tags/v{{ editor_neovim_version }}"
-    dest: "{{ editor_dl_tmp.path }}/nvim-linux-x86_64-{{ editor_neovim_version }}_release.json"
-    force: true
-    headers: >-
-      {{ {'Accept': 'application/vnd.github+json'}
-         | combine({'Authorization': 'Bearer ' + editor_github_api_token}
-                   if editor_github_api_token else {}) }}
-    mode: "0644"
-  # Suppress output only when a token is in use, so the Bearer header cannot
-  # leak into invocation.module_args under -v or on failure. Unauthenticated
-  # runs keep full logging.
-  no_log: "{{ editor_github_api_token | length > 0 }}"
-  register: editor_neovim_release_fetch
-  until: editor_neovim_release_fetch is succeeded
-  # GitHub answers 403 when the unauthenticated per-IP rate limit is hit and
-  # transient 5xx now and then; a few spaced retries ride out the short ones.
-  retries: 3
-  delay: 15
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
-  tags: [neovim, editor]
-
-- name: Read neovim release metadata
-  ansible.builtin.slurp:
-    path: "{{ editor_dl_tmp.path }}/nvim-linux-x86_64-{{ editor_neovim_version }}_release.json"
-  register: editor_neovim_release_raw
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
-  tags: [neovim, editor]
-
-- name: Resolve neovim archive checksum from the release metadata
+- name: Decide whether neovim needs installing
   ansible.builtin.set_fact:
-    editor_neovim_checksum: >-
-      {{ (editor_neovim_release_raw.content | b64decode | from_json).assets
-         | selectattr('name', 'equalto', 'nvim-linux-x86_64.tar.gz')
-         | map(attribute='digest') | select('string') | first | default('') }}
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
+    editor_neovim_needs_install: >-
+      {{ editor_neovim_enabled and
+         (editor_neovim_current_version.rc | default(1) != 0 or
+          editor_neovim_version not in editor_neovim_current_version.stdout | default('')) }}
   tags: [neovim, editor]
 
-- name: Assert GitHub published a sha256 digest for the neovim archive
-  ansible.builtin.assert:
-    that: editor_neovim_checksum.startswith('sha256:')
-    fail_msg: >-
-      GitHub published no sha256 digest for nvim-linux-x86_64.tar.gz
-      ({{ editor_neovim_version }}); cannot verify the download.
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
+- name: Resolve neovim checksum from the GitHub asset digest
+  ansible.builtin.include_role:
+    name: pmuellerch.workstation.github_asset_digest
+    apply:
+      tags: [neovim, editor]
+  vars:
+    github_asset_digest_repo: neovim/neovim
+    github_asset_digest_tag: "v{{ editor_neovim_version }}"
+    github_asset_digest_asset: "{{ _editor_neovim_asset }}"
+    github_asset_digest_token: "{{ editor_github_api_token }}"
+    github_asset_digest_result_var: editor_neovim_checksum
+  when: not ansible_check_mode and editor_neovim_needs_install
   tags: [neovim, editor]
 
 - name: Download neovim archive
   ansible.builtin.get_url:
-    url: "https://github.com/neovim/neovim/releases/download/v{{ editor_neovim_version }}/nvim-linux-x86_64.tar.gz"
+    url: "https://github.com/neovim/neovim/releases/download/v{{ editor_neovim_version }}/{{ _editor_neovim_asset }}"
     dest: "{{ editor_dl_tmp.path }}/nvim-linux-x86_64-{{ editor_neovim_version }}.tar.gz"
     checksum: "{{ editor_neovim_checksum }}"
     mode: "0644"
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
+  when: not ansible_check_mode and editor_neovim_needs_install
   tags: [neovim, editor]
 
 - name: Extract neovim to /opt
@@ -95,11 +49,7 @@
     dest: /opt/
     remote_src: true
   become: true
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
+  when: not ansible_check_mode and editor_neovim_needs_install
   tags: [neovim, editor]
 
 - name: Create neovim symlink
@@ -108,11 +58,7 @@
     dest: /usr/local/bin/nvim
     state: link
   become: true
-  when: >-
-    not ansible_check_mode and
-    editor_neovim_enabled and
-    (editor_neovim_current_version.rc != 0 or
-     editor_neovim_version not in editor_neovim_current_version.stdout)
+  when: not ansible_check_mode and editor_neovim_needs_install
   tags: [neovim, editor]
 
 - name: Check if LazyVim config is already present

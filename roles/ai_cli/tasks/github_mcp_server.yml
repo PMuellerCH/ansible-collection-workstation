@@ -2,8 +2,8 @@
 # ---- github-mcp-server (official GitHub MCP server, Go binary) ----
 # Replaces the archived @modelcontextprotocol/server-github npm package. A
 # per-user binary in ~/.local/bin (become: false), exact-pinned and verified
-# against GitHub's per-asset sha256 digest, fetched from the release API for
-# the pinned version at run time — the same pattern as opencode.
+# against GitHub's per-asset sha256 digest for the pinned version, which the
+# shared github_asset_digest helper role resolves at run time.
 - name: Get installed github-mcp-server version
   ansible.builtin.command: "{{ ai_cli_mcp_github_bin }} --version"
   register: ai_cli_mcp_github_current_version
@@ -30,36 +30,19 @@
         prefix: github-mcp-server.
       register: ai_cli_mcp_github_tmp
 
-    - name: Fetch github-mcp-server release metadata for the asset digest
-      ansible.builtin.uri:
-        url: "https://api.github.com/repos/github/github-mcp-server/releases/tags/v{{ ai_cli_mcp_github_version }}"
-        headers: >-
-          {{ {'Accept': 'application/vnd.github+json'}
-             | combine({'Authorization': 'Bearer ' + ai_cli_mcp_github_api_token}
-                       if ai_cli_mcp_github_api_token else {}) }}
-        return_content: true
-      register: ai_cli_mcp_github_release
-      until: ai_cli_mcp_github_release is succeeded
-      # GitHub answers 403 when the unauthenticated per-IP rate limit is hit
-      # and transient 5xx now and then; a few spaced retries ride out the short ones.
-      retries: 3
-      delay: 15
-      # Keep the Bearer header out of -v output only when a token is in use.
-      no_log: "{{ ai_cli_mcp_github_api_token | length > 0 }}"
-
-    - name: Resolve github-mcp-server archive checksum from the release metadata
-      ansible.builtin.set_fact:
-        ai_cli_mcp_github_checksum: >-
-          {{ ai_cli_mcp_github_release.json.assets
-             | selectattr('name', 'equalto', ai_cli_mcp_github_asset)
-             | map(attribute='digest') | select('string') | first | default('') }}
-
-    - name: Assert GitHub published a sha256 digest for the github-mcp-server archive
-      ansible.builtin.assert:
-        that: ai_cli_mcp_github_checksum.startswith('sha256:')
-        fail_msg: >-
-          GitHub published no sha256 digest for {{ ai_cli_mcp_github_asset }}
-          ({{ ai_cli_mcp_github_version }}); cannot verify the download.
+    - name: Resolve github-mcp-server archive checksum from the GitHub asset digest
+      ansible.builtin.include_role:
+        name: pmuellerch.workstation.github_asset_digest
+        apply:
+          become: false
+          tags: [claude-code, ai_cli]
+      vars:
+        github_asset_digest_repo: github/github-mcp-server
+        github_asset_digest_tag: "v{{ ai_cli_mcp_github_version }}"
+        github_asset_digest_asset: "{{ ai_cli_mcp_github_asset }}"
+        github_asset_digest_token: "{{ ai_cli_mcp_github_api_token }}"
+        github_asset_digest_result_var: ai_cli_mcp_github_checksum
+      tags: [claude-code, ai_cli]
 
     - name: Download github-mcp-server archive
       ansible.builtin.get_url:
