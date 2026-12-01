@@ -1,0 +1,63 @@
+---
+# Covered: package installs (flatpak, hunspell-de-ch), the Betterbird Flatpak
+# app being registered system-wide, the rendered profile files, and the
+# dictionary XPI with its pinned checksum. Not covered: starting Betterbird
+# (no display, no Flatpak sandbox in a container), whether Betterbird actually
+# honours the generated profile, and install-hash handling in installs.ini
+# (that file only exists after Betterbird's first launch).
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_profile_base: "{{ ansible_facts['env']['HOME'] }}/.var/app/eu.betterbird.Betterbird/.thunderbird"
+    verify_profile_dir: "{{ verify_profile_base }}/profile.default"
+
+  tasks:
+    - name: Check the Betterbird Flatpak is installed system-wide
+      ansible.builtin.command: flatpak info --system eu.betterbird.Betterbird
+      register: betterbird_flatpak_check
+      changed_when: false
+
+    - name: Check hunspell-de-ch is installed
+      ansible.builtin.command: dpkg-query -W -f='${Version}' hunspell-de-ch
+      register: betterbird_hunspell_check
+      changed_when: false
+
+    - name: Read rendered profiles.ini
+      ansible.builtin.slurp:
+        src: "{{ verify_profile_base }}/profiles.ini"
+      register: betterbird_profiles_ini
+
+    - name: Read rendered user.js
+      ansible.builtin.slurp:
+        src: "{{ verify_profile_dir }}/user.js"
+      register: betterbird_user_js
+
+    - name: Read rendered prefs.js
+      ansible.builtin.slurp:
+        src: "{{ verify_profile_dir }}/prefs.js"
+      register: betterbird_prefs_js
+
+    - name: Stat the dictionary extension
+      ansible.builtin.stat:
+        path: "{{ verify_profile_base }}/distribution/extensions/de-CH@dictionaries.addons.mozilla.org.xpi"
+        checksum_algorithm: sha256
+      register: betterbird_xpi
+
+    - name: Load the role defaults for the pinned values
+      ansible.builtin.include_vars:
+        file: "{{ lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY') }}/defaults/main.yml"
+        name: betterbird_role_defaults
+
+    - name: Assert everything installed and configured correctly
+      ansible.builtin.assert:
+        that:
+          - betterbird_flatpak_check.rc == 0
+          - betterbird_hunspell_check.stdout == betterbird_role_defaults.betterbird_hunspell_de_ch_version
+          - "'Path=profile.default' in (betterbird_profiles_ini.content | b64decode)"
+          - "'jane@example.com' in (betterbird_user_js.content | b64decode)"
+          - "'imap.example.com' in (betterbird_user_js.content | b64decode)"
+          - "'8000 Example' in (betterbird_user_js.content | b64decode)"
+          - "'jane@example.com' in (betterbird_prefs_js.content | b64decode)"
+          - betterbird_xpi.stat.exists
+          - betterbird_xpi.stat.checksum == betterbird_role_defaults.betterbird_dict_de_ch_checksum | regex_replace('^sha256:', '')
