@@ -34,6 +34,7 @@ already in place.
 | [synology](roles/synology/README.md) | Synology Drive and Chat clients |
 | [betterbird](roles/betterbird/README.md) | Betterbird (Thunderbird fork) email client |
 | [media](roles/media/README.md) | Inkscape, GIMP, Pinta, beets, Spotify + ncspot, Plex Desktop and Plexamp — each independently toggleable |
+| [github_asset_digest](roles/github_asset_digest/README.md) | Internal helper used by other roles: resolves the sha256 digest GitHub publishes for a release asset, for use as a `get_url` checksum — not listed in plays directly |
 
 Every role uses per-tool Ansible tags (in addition to an umbrella
 `<role_name>` tag) so a consuming playbook can select a single tool with
@@ -367,8 +368,8 @@ Details and limits:
   full matrix.
 - A role whose molecule scenario uses another role's files lists those paths (one `dorny/paths-filter` glob per line;
   `#` comments and blank lines allowed) in `roles/<role>/molecule/dependent_paths.txt`; a change to them also re-runs
-  that role's scenario. Examples: `ai_cli` depends on `base`'s nodejs component, `cloud_cli` on `ansible_dev`. Keep
-  the file in sync with `prepare.yml`/`converge.yml`.
+  that role's scenario. Examples: `ai_cli` depends on `base`'s nodejs component, `cloud_cli` on `ansible_dev`,
+  `cli_tools` on the `github_asset_digest` helper. Keep the file in sync with `prepare.yml`/`converge.yml`.
 - A PR that changes no role skips the Molecule job (a skipped check counts as passing).
 - The `role-drift` pre-commit hook (`scripts/check_role_drift.py`, runs whenever a role's `defaults/main.yml`,
   `meta/argument_specs.yml` or `README.md` changes) fails when, for any role, the variables in `defaults/main.yml`, the

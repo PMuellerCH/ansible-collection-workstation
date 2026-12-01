@@ -109,12 +109,26 @@ the upstream project publishes (`get_url`'s `checksum:` fetches it directly —
 fzf, viddy, doggo, ctty). Six tools (`dust`, `jaq`, `moor`, `procs`,
 `xcp`, `yazi`) publish **no** checksum file of any kind. Rather than hand-pin a
 static checksum that goes stale on every Renovate version bump, the role
-derives the checksum at run time from GitHub's own per-asset digest: it fetches
-the release metadata from the GitHub API for the pinned version, reads the
-asset's `sha256` digest, and feeds it to `get_url`. The checksum always matches
+derives the checksum at run time from GitHub's own per-asset digest: the shared
+[`github_asset_digest`](../github_asset_digest/README.md) helper role fetches the
+release metadata from the GitHub API for the pinned version, reads the
+asset's `sha256` digest, and the result is fed to `get_url`. The asset names are
+defined once per tool in `vars/main.yml` (internal, used for both the digest
+lookup and the download URL). The checksum always matches
 the pinned version, so a Renovate bump needs no manual checksum update. If
 GitHub reports no digest for the asset, the role fails loudly rather than
 skipping verification.
+
+The helper is called with `include_role` (with `apply: tags`), so it is found through the
+collection and `--tags <tool>` reaches it; `cli_tools` therefore needs the
+`pmuellerch.workstation` collection installed as a whole, not this role copied on its own.
+
+## Install guard
+
+Every tool with a version command computes once, right after the "Get installed <tool> version" task, a fact
+`cli_tools_<tool>_needs_install` (true when the tool is enabled and the version command failed or does not print the
+pinned version). All later install steps of that tool use it in `when:`; under `--check` the version command is skipped,
+so the fact is true and the check-mode guards on the individual steps decide what runs.
 
 ## pipx bootstrap
 

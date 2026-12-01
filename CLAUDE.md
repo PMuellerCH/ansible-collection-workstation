@@ -79,6 +79,10 @@ the changed-files lint runs pre-commit inline.
   `roles/<role>/molecule/dependent_paths.txt`: one `dorny/paths-filter` glob per line (`#`
   comments allowed) for the other role's files it depends on, so a change there re-runs this
   role. See `ai_cli` (depends on `base`'s nodejs component) and `cloud_cli` (on `ansible_dev`).
+- The `github_asset_digest` role is the shared helper for GitHub's per-asset sha256 digest (used as `get_url`
+  `checksum:` for tools without a checksum file). Consume it with `include_role` + `apply: tags`, never copy the
+  fetch/assert logic into a role. A consumer's scenario lists `roles/github_asset_digest/**` in its
+  `molecule/dependent_paths.txt` (see `cli_tools`).
 
 ## Key conventions
 

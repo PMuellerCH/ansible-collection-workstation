@@ -1,0 +1,4 @@
+---
+github_asset_digest_token: ""
+github_asset_digest_retries: 3
+github_asset_digest_delay: 15
