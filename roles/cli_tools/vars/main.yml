@@ -1,0 +1,10 @@
+---
+# Release asset names for the tools whose checksum is resolved from GitHub's
+# per-asset digest (github_asset_digest role). One definition per tool, used for
+# both the digest lookup and the download URL. Internal, not for overriding.
+_cli_tools_jaq_asset: "jaq-x86_64-unknown-linux-gnu"
+_cli_tools_moor_asset: "moor-v{{ cli_tools_moor_version }}-linux-amd64"
+_cli_tools_procs_asset: "procs-v{{ cli_tools_procs_version }}-x86_64-linux.zip"
+_cli_tools_xcp_asset: "xcp-v{{ cli_tools_xcp_version }}-x86_64-unknown-linux-gnu.tar.gz"
+_cli_tools_dust_asset: "du-dust_{{ cli_tools_dust_version }}-1_amd64.deb"
+_cli_tools_yazi_asset: "yazi-x86_64-unknown-linux-gnu.deb"

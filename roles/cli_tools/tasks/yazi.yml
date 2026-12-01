@@ -15,93 +15,42 @@
   when: cli_tools_yazi_enabled
   tags: [yazi, cli_tools]
 
-- name: Fetch yazi release metadata for the GitHub asset digest
-  ansible.builtin.get_url:
-    url: "https://api.github.com/repos/sxyazi/yazi/releases/tags/v{{ cli_tools_yazi_version }}"
-    dest: "{{ cli_tools_dl_tmp.path }}/yazi_{{ cli_tools_yazi_version }}_release.json"
-    force: true
-    headers: >-
-      {{ {'Accept': 'application/vnd.github+json'}
-         | combine({'Authorization': 'Bearer ' + cli_tools_github_api_token}
-                   if cli_tools_github_api_token else {}) }}
-    mode: "0644"
-  no_log: "{{ cli_tools_github_api_token | length > 0 }}"
-  register: cli_tools_yazi_release_fetch
-  until: cli_tools_yazi_release_fetch is succeeded
-  # GitHub answers 403 when the unauthenticated per-IP rate limit is hit and
-  # transient 5xx now and then; a few spaced retries ride out the short ones.
-  retries: 3
-  delay: 15
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
-  tags: [yazi, cli_tools]
-
-- name: Read yazi release metadata
-  ansible.builtin.slurp:
-    path: "{{ cli_tools_dl_tmp.path }}/yazi_{{ cli_tools_yazi_version }}_release.json"
-  register: cli_tools_yazi_release_raw
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
-  tags: [yazi, cli_tools]
-
-- name: Resolve yazi .deb checksum from the release metadata
+- name: Decide whether yazi needs installing
   ansible.builtin.set_fact:
-    cli_tools_yazi_checksum: >-
-      {{ (cli_tools_yazi_release_raw.content | b64decode | from_json).assets
-         | selectattr('name', 'equalto', 'yazi-x86_64-unknown-linux-gnu.deb')
-         | map(attribute='digest') | select('string') | first | default('') }}
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
+    cli_tools_yazi_needs_install: >-
+      {{ cli_tools_yazi_enabled and
+         (cli_tools_yazi_current_version.rc | default(1) != 0 or
+          cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout | default('')) }}
   tags: [yazi, cli_tools]
 
-- name: Assert GitHub published a sha256 digest for the yazi .deb
-  ansible.builtin.assert:
-    that: cli_tools_yazi_checksum.startswith('sha256:')
-    fail_msg: >-
-      GitHub published no sha256 digest for yazi-x86_64-unknown-linux-gnu.deb
-      ({{ cli_tools_yazi_version }}); cannot verify the download.
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
+- name: Resolve yazi checksum from the GitHub asset digest
+  ansible.builtin.include_role:
+    name: pmuellerch.workstation.github_asset_digest
+    apply:
+      tags: [yazi, cli_tools]
+  vars:
+    github_asset_digest_repo: sxyazi/yazi
+    github_asset_digest_tag: "v{{ cli_tools_yazi_version }}"
+    github_asset_digest_asset: "{{ _cli_tools_yazi_asset }}"
+    github_asset_digest_token: "{{ cli_tools_github_api_token }}"
+    github_asset_digest_result_var: cli_tools_yazi_checksum
+  when: not ansible_check_mode and cli_tools_yazi_needs_install
   tags: [yazi, cli_tools]
 
 - name: Download yazi .deb
   ansible.builtin.get_url:
-    url: "https://github.com/sxyazi/yazi/releases/download/v{{ cli_tools_yazi_version }}/yazi-x86_64-unknown-linux-gnu.deb"
+    url: "https://github.com/sxyazi/yazi/releases/download/v{{ cli_tools_yazi_version }}/{{ _cli_tools_yazi_asset }}"
     dest: "{{ cli_tools_dl_tmp.path }}/yazi_{{ cli_tools_yazi_version }}_amd64.deb"
     checksum: "{{ cli_tools_yazi_checksum }}"
     mode: "0644"
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_yazi_needs_install
   tags: [yazi, cli_tools]
 
 - name: Install yazi
   ansible.builtin.apt:
     deb: "{{ cli_tools_dl_tmp.path }}/yazi_{{ cli_tools_yazi_version }}_amd64.deb"
-    # A machine provisioned by an older version of this role may still have
-    # yazi dpkg-held from before the hold task was removed — without this,
-    # apt refuses to install a newer pinned .deb over a held package.
-    allow_change_held_packages: true
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_yazi_enabled and
-    (cli_tools_yazi_current_version.rc != 0 or
-     cli_tools_yazi_version not in cli_tools_yazi_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_yazi_needs_install
   tags: [yazi, cli_tools]
 
 - name: Create yazi config directory

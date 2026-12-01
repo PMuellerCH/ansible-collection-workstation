@@ -8,8 +8,7 @@ role's molecule scenario.
 
 ## What it does
 
-1. **claude-code** — installs the CLI via npm into the user's prefix (`~/.local`), removes a legacy root-owned global
-   install, and merges a default set of MCP servers into `~/.claude.json`.
+1. **claude-code** — installs the CLI via npm into the user's prefix (`~/.local`) and merges a default set of MCP servers into `~/.claude.json`.
 2. **kiro** — installs `kiro-cli` via its official script, sets its default behaviour and deploys the `ki`/`kil` aliases.
 3. **opencode** — installs a pinned, checksum-verified OpenCode into `~/.local/bin`, deploys a config pinning the default
    Mistral model and the `oc`/`ocr` aliases.

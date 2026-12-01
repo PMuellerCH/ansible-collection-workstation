@@ -38,21 +38,12 @@
       when: cli_tools_btop_enabled
       tags: [btop, cli_tools]
 
-    - name: Install htop
+    - name: Install the apt-only tools (duf, eza, gping, hexyl, htop, ripgrep, sd, zoxide)
       ansible.builtin.include_tasks:
-        file: htop.yml
+        file: apt_tools.yml
         apply:
-          tags: [htop, cli_tools]
-      when: cli_tools_htop_enabled
-      tags: [htop, cli_tools]
-
-    - name: Install eza
-      ansible.builtin.include_tasks:
-        file: eza.yml
-        apply:
-          tags: [eza, cli_tools]
-      when: cli_tools_eza_enabled
-      tags: [eza, cli_tools]
+          tags: [apt_tools, cli_tools]
+      tags: [apt_tools, cli_tools]
 
     - name: Install fd
       ansible.builtin.include_tasks:
@@ -61,22 +52,6 @@
           tags: [fd, cli_tools]
       when: cli_tools_fd_enabled
       tags: [fd, cli_tools]
-
-    - name: Install ripgrep
-      ansible.builtin.include_tasks:
-        file: ripgrep.yml
-        apply:
-          tags: [ripgrep, cli_tools]
-      when: cli_tools_ripgrep_enabled
-      tags: [ripgrep, cli_tools]
-
-    - name: Install zoxide
-      ansible.builtin.include_tasks:
-        file: zoxide.yml
-        apply:
-          tags: [zoxide, cli_tools]
-      when: cli_tools_zoxide_enabled
-      tags: [zoxide, cli_tools]
 
     - name: Install fzf
       ansible.builtin.include_tasks:
@@ -93,38 +68,6 @@
           tags: [emoji_fzf, cli_tools]
       when: cli_tools_emoji_fzf_enabled
       tags: [emoji_fzf, cli_tools]
-
-    - name: Install sd
-      ansible.builtin.include_tasks:
-        file: sd.yml
-        apply:
-          tags: [sd, cli_tools]
-      when: cli_tools_sd_enabled
-      tags: [sd, cli_tools]
-
-    - name: Install duf
-      ansible.builtin.include_tasks:
-        file: duf.yml
-        apply:
-          tags: [duf, cli_tools]
-      when: cli_tools_duf_enabled
-      tags: [duf, cli_tools]
-
-    - name: Install gping
-      ansible.builtin.include_tasks:
-        file: gping.yml
-        apply:
-          tags: [gping, cli_tools]
-      when: cli_tools_gping_enabled
-      tags: [gping, cli_tools]
-
-    - name: Install hexyl
-      ansible.builtin.include_tasks:
-        file: hexyl.yml
-        apply:
-          tags: [hexyl, cli_tools]
-      when: cli_tools_hexyl_enabled
-      tags: [hexyl, cli_tools]
 
     - name: Install procs
       ansible.builtin.include_tasks:
@@ -203,7 +146,7 @@
         file: shell.yml
         apply:
           tags: [shell, cli_tools]
-      tags: [bat, btop, htop, eza, fd, ripgrep, zoxide, fzf, emoji_fzf, sd, duf, gping, hexyl, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, ctty, cli_tools, shell]
+      tags: [bat, btop, apt_tools, fd, fzf, emoji_fzf, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, ctty, cli_tools, shell]
   rescue:
     - name: Report the failed cli_tools component
       ansible.builtin.fail:

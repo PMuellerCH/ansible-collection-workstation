@@ -8,6 +8,14 @@
   when: cli_tools_doggo_enabled
   tags: [doggo, cli_tools]
 
+- name: Decide whether doggo needs installing
+  ansible.builtin.set_fact:
+    cli_tools_doggo_needs_install: >-
+      {{ cli_tools_doggo_enabled and
+         (cli_tools_doggo_current_version.rc | default(1) != 0 or
+          cli_tools_doggo_version not in cli_tools_doggo_current_version.stdout | default('')) }}
+  tags: [doggo, cli_tools]
+
 - name: Download doggo archive
   ansible.builtin.get_url:
     url: "https://github.com/mr-karan/doggo/releases/download/v{{ cli_tools_doggo_version }}/doggo-linux-x86_64.tar.gz"
@@ -18,10 +26,7 @@
     # Renovate bumps cli_tools_doggo_version.
     checksum: "sha256:https://github.com/mr-karan/doggo/releases/download/v{{ cli_tools_doggo_version }}/doggo_{{ cli_tools_doggo_version }}_checksums.txt"
     mode: "0644"
-  when: >-
-    cli_tools_doggo_enabled and
-    (cli_tools_doggo_current_version.rc != 0 or
-     cli_tools_doggo_version not in cli_tools_doggo_current_version.stdout)
+  when: cli_tools_doggo_needs_install
   tags: [doggo, cli_tools]
 
 - name: Install doggo binary to /usr/local/bin
@@ -33,9 +38,5 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_doggo_enabled and
-    (cli_tools_doggo_current_version.rc != 0 or
-     cli_tools_doggo_version not in cli_tools_doggo_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_doggo_needs_install
   tags: [doggo, cli_tools]

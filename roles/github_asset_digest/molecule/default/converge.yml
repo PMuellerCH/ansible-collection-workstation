@@ -1,0 +1,65 @@
+---
+# The helper has no state to assert on the host: its result is a fact. So the
+# assertions live here, right after the calls, and verify.yml only checks the
+# file the end-to-end download left behind.
+- name: Converge
+  hosts: all
+  gather_facts: true
+  environment:
+    http_proxy: "{{ lookup('env', 'http_proxy') }}"
+    https_proxy: "{{ lookup('env', 'https_proxy') or lookup('env', 'http_proxy') }}"
+    HTTP_PROXY: "{{ lookup('env', 'http_proxy') }}"
+    HTTPS_PROXY: "{{ lookup('env', 'https_proxy') or lookup('env', 'http_proxy') }}"
+  # A real, pinned release asset: the version is read from cli_tools' defaults
+  # (Renovate-managed there) so this scenario carries no version of its own.
+  vars_files:
+    - ../../../cli_tools/defaults/main.yml
+  vars:
+    _gad_token: "{{ lookup('env', 'GH_TOKEN') }}"
+  tasks:
+    - name: Resolve the digest of a real release asset
+      ansible.builtin.include_role:
+        name: pmuellerch.workstation.github_asset_digest
+      vars:
+        github_asset_digest_repo: 01mf02/jaq
+        github_asset_digest_tag: "v{{ cli_tools_jaq_version }}"
+        github_asset_digest_asset: jaq-x86_64-unknown-linux-gnu
+        github_asset_digest_token: "{{ _gad_token }}"
+        github_asset_digest_result_var: gad_test_digest
+
+    - name: Assert the digest has the sha256:<hex> shape
+      ansible.builtin.assert:
+        that: gad_test_digest is match('^sha256:[0-9a-f]{64}$')
+
+    - name: Use the digest as a get_url checksum (end-to-end)
+      ansible.builtin.get_url:
+        url: "https://github.com/01mf02/jaq/releases/download/v{{ cli_tools_jaq_version }}/jaq-x86_64-unknown-linux-gnu"
+        dest: /tmp/gad_jaq
+        checksum: "{{ gad_test_digest }}"
+        mode: "0755"
+      register: github_asset_digest_test_download
+      until: github_asset_digest_test_download is succeeded
+      # github.com occasionally answers a download with a transient
+      # `HTTP Error 618: jwt:expired`; a retry is the remedy.
+      retries: 3
+      delay: 15
+
+    - name: An unknown asset fails loudly with the shared message
+      block:
+        - name: Resolve a digest for an asset that does not exist
+          ansible.builtin.include_role:
+            name: pmuellerch.workstation.github_asset_digest
+          vars:
+            github_asset_digest_repo: 01mf02/jaq
+            github_asset_digest_tag: "v{{ cli_tools_jaq_version }}"
+            github_asset_digest_asset: no-such-asset
+            github_asset_digest_token: "{{ _gad_token }}"
+            github_asset_digest_result_var: gad_test_digest_missing
+        - name: Unreachable, the helper must have failed
+          ansible.builtin.fail:
+            msg: the helper accepted an asset that does not exist
+      rescue:
+        - name: Assert the failure is the missing-digest assertion
+          ansible.builtin.assert:
+            that:
+              - "'GitHub published no sha256 digest for no-such-asset' in ansible_failed_result.msg"

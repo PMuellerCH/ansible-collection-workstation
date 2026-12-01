@@ -37,11 +37,3 @@
       # Stern shell completion
       command -v stern &>/dev/null && source <(stern --completion=zsh)
   become: false
-
-- name: Remove legacy kubernetes_tools shell integration snippet
-  # Renamed to k8s_tools.zsh with the iac_tools split; without this both files
-  # would be sourced, duplicating the PATH entry and completions.
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/kubernetes_tools.zsh"
-    state: absent
-  become: false

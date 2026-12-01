@@ -64,6 +64,7 @@ consuming playbook runs.
 | `base_no_proxy` | `""` | Comma-separated list of hosts/CIDRs that bypass the proxy |
 | `base_vault_addr` | `""` | HashiCorp Vault address, exported as `VAULT_ADDR`; leave empty without Vault access |
 | `base_desktop_environment` | `gnome` | `gnome` or `cosmic`; controls which proxy integration path is applied |
+| `base_apt_critical_hosts` | `[ubuntu.com, nodesource.com]` | Hosts of the apt sources base manages itself; `apt-get update` failing for one of them fails the role, a third-party repository with a missing or rotated key only warns |
 | `base_nodejs_enabled` | `true` | Install Node.js (NodeSource) and `build-essential` |
 | `base_nodejs_major_version` | `"24"` | Node.js LTS major version; selects the NodeSource apt repository |
 | `base_nodejs_apt_key_fingerprint` | see `defaults/main.yml` | Pinned primary-key fingerprint of the NodeSource apt signing key |
@@ -127,11 +128,6 @@ cascades to every task in the role and defeats this per-tool filtering.
   Vault shell integration when terraform/vault are enabled. Set both
   `base_vault_addr` and `cloud_cli_vault_addr` to the same value if you use
   both roles together.
-- On machines that ran an older version of this role (pre the `base-vault.zsh`
-  rename), the role auto-removes a legacy `~/.config/zsh/conf.d/vault.zsh`
-  left over from before — but only if its content is still the old
-  single-line `export VAULT_ADDR=...` snippet, never a `cloud_cli`-managed
-  `vault.zsh`.
 - All apt-installed packages (see the note under Role Variables above) are
   installed unpinned via `state: present`, not exact-version-pinned and
   dpkg-held. Pinning+holding an apt package breaks the next version bump on
@@ -144,6 +140,22 @@ cascades to every task in the role and defeats this per-tool filtering.
   remit; `uv`/`uvx` and Nerd Fonts stay pinned+checksummed since those are
   downloaded release artifacts, not apt-repo packages, and don't have this
   failure mode.
+
+### apt index refresh and third-party repositories
+
+`base` runs first, so its apt tasks run while other roles' repositories (HashiCorp, Docker, ...) may already
+be configured from an earlier run. The `apt` module's `update_cache` fails the whole task when *any*
+configured source cannot be verified, e.g. after a vendor rotated its signing key (#264). `base` therefore
+refreshes the index itself (`tasks/apt_update.yml`: `apt-get update` with `Acquire::Retries=3`, reused for
+`cache_valid_time` seconds like the apt module) and judges the result (`tasks/apt_update_check.yml`):
+
+- A third-party repository that is "not signed" (missing or rotated key) only prints a warning. The role that
+  owns the repository refreshes its key when it runs.
+- A failure for a source in `base_apt_critical_hosts` (the Ubuntu archive and NodeSource), or an `apt-get
+  update` error that cannot be attributed to a third-party repository (lock held, I/O error), fails the role.
+- Network failures for a third-party repository (`W: Failed to fetch`) never made `apt-get update` fail; the
+  apt module treated them as errors, `base` now tolerates them.
+- Not run in `--check` mode.
 
 ### NodeSource signing key (fingerprint-pinned)
 

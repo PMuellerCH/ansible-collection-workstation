@@ -1,13 +1,20 @@
 ---
 # ---- fonts ----
+- name: Refresh the apt package index
+  ansible.builtin.include_tasks:
+    file: apt_update.yml
+    apply:
+      tags: [fonts, base]
+  vars:
+    base_apt_cache_valid_time: 3600
+  tags: [fonts, base]
+
 - name: Install font dependencies
   ansible.builtin.apt:
     name:
       - fontconfig
       - unzip
     state: present
-    update_cache: true
-    cache_valid_time: 3600
   become: true
   tags: [fonts, base]
 

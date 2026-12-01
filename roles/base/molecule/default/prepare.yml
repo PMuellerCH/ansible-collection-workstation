@@ -1,0 +1,22 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    # Reproduces #264: a configured third-party repository whose signing key is not
+    # available (here: an empty keyring for HashiCorp, as after a key rotation).
+    # `apt-get update` exits 100 with "The repository ... is not signed", which made
+    # the apt module's update_cache fail the whole base role. The converge must
+    # succeed anyway because HashiCorp is not a source that base manages.
+    - name: Create an empty keyring for the broken third-party repository
+      ansible.builtin.copy:
+        content: ""
+        dest: /usr/share/keyrings/molecule-empty.gpg
+        mode: "0644"
+
+    - name: Configure a third-party apt repository whose key is missing
+      ansible.builtin.copy:
+        content: "deb [signed-by=/usr/share/keyrings/molecule-empty.gpg] https://apt.releases.hashicorp.com noble main\n"
+        dest: /etc/apt/sources.list.d/molecule-unsigned-third-party.list
+        mode: "0644"

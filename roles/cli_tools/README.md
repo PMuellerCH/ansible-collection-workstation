@@ -13,7 +13,7 @@ port or no themeable config). `emoji-fzf` covers only the CLI picker — the GUI
 
 > **Size:** with 21 components this role is above the "~8 components per role" budget from #130. Decision (#173): it
 > stays one role. The components are small, independent task files (about 50 lines on average, 11 to 121) behind per-tool switches and
-> per-tool tags; they share only the shell snippet and the per-run download directory. The Molecule job takes about
+> (except the eight plain-apt tools) per-tool tags; they share only the shell snippet and the per-run download directory. The Molecule job takes about
 > 5 minutes in CI (roughly 230-335 s), comparable to or below `cloud_cli` and `ansible_dev` (up to about 10 minutes in
 > recent runs), so runtime is no reason to split. A split would rename roles and variables (a breaking change for every consumer playbook) and duplicate the
 > shell-snippet and staging boilerplate, without isolating any Renovate churn. Revisit if a component needs its own
@@ -95,6 +95,11 @@ aliases to take effect. `emoji-fzf`'s `emoji` function pipes through `wl-copy` (
 Every component has its own tag in addition to `cli_tools` (the tool name, `emoji_fzf` for emoji-fzf); `shell` selects
 the alias snippet. The snippet is also (re)deployed whenever a single tool tag runs.
 
+The eight plain-apt tools (`duf`, `eza`, `gping`, `hexyl`, `htop`, `ripgrep`, `sd`, `zoxide`) are installed in one apt call
+(`tasks/apt_tools.yml`) and share the tag `apt_tools` (plus `cli_tools`). Their former per-tool tags (`--tags sd`, `--tags eza`, ...)
+no longer exist, because tags cannot be set per loop item. Use `--tags apt_tools` or `--tags cli_tools`; which of the eight are
+installed is still controlled by the `cli_tools_<tool>_enabled` switches. `fd` keeps its own tag (it has a symlink step).
+
 **Do not** put an outer `tags:` on the role invocation in your play — it cascades to every task and defeats the per-component filtering.
 
 ## Checksum verification
@@ -104,12 +109,26 @@ the upstream project publishes (`get_url`'s `checksum:` fetches it directly —
 fzf, viddy, doggo, ctty). Six tools (`dust`, `jaq`, `moor`, `procs`,
 `xcp`, `yazi`) publish **no** checksum file of any kind. Rather than hand-pin a
 static checksum that goes stale on every Renovate version bump, the role
-derives the checksum at run time from GitHub's own per-asset digest: it fetches
-the release metadata from the GitHub API for the pinned version, reads the
-asset's `sha256` digest, and feeds it to `get_url`. The checksum always matches
+derives the checksum at run time from GitHub's own per-asset digest: the shared
+[`github_asset_digest`](../github_asset_digest/README.md) helper role fetches the
+release metadata from the GitHub API for the pinned version, reads the
+asset's `sha256` digest, and the result is fed to `get_url`. The asset names are
+defined once per tool in `vars/main.yml` (internal, used for both the digest
+lookup and the download URL). The checksum always matches
 the pinned version, so a Renovate bump needs no manual checksum update. If
 GitHub reports no digest for the asset, the role fails loudly rather than
 skipping verification.
+
+The helper is called with `include_role` (with `apply: tags`), so it is found through the
+collection and `--tags <tool>` reaches it; `cli_tools` therefore needs the
+`pmuellerch.workstation` collection installed as a whole, not this role copied on its own.
+
+## Install guard
+
+Every tool with a version command computes once, right after the "Get installed <tool> version" task, a fact
+`cli_tools_<tool>_needs_install` (true when the tool is enabled and the version command failed or does not print the
+pinned version). All later install steps of that tool use it in `when:`; under `--check` the version command is skipped,
+so the fact is true and the check-mode guards on the individual steps decide what runs.
 
 ## pipx bootstrap
 

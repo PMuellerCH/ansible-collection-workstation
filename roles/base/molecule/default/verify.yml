@@ -5,6 +5,17 @@
   vars_files:
     - ../../defaults/main.yml
   tasks:
+    # prepare.yml configured an unsigned third-party repository (#264); the converge
+    # must have gone through with it still in place.
+    - name: Check the unsigned third-party repository is still configured
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/molecule-unsigned-third-party.list
+      register: _base_unsigned_repo
+
+    - name: Assert base converged with the unsigned third-party repository present
+      ansible.builtin.assert:
+        that: _base_unsigned_repo.stat.exists
+
     - name: Gather package facts
       ansible.builtin.package_facts:
         manager: apt

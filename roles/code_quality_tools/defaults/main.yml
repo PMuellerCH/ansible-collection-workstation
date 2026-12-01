@@ -8,7 +8,7 @@ code_quality_tools_checkov_enabled: true
 code_quality_tools_ansible_lint_enabled: true
 
 # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
-code_quality_tools_trivy_version: "0.76.2"
+code_quality_tools_trivy_version: "0.77.0"
 code_quality_tools_trivy_download_base: "https://github.com/aquasecurity/trivy/releases/download/v{{ code_quality_tools_trivy_version }}"
 
 # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.*)$
@@ -22,7 +22,7 @@ code_quality_tools_detect_secrets_version: "1.5.0"
 code_quality_tools_yamllint_version: "1.38.0"
 
 # renovate: datasource=pypi depName=checkov
-code_quality_tools_checkov_version: "3.4.11"
+code_quality_tools_checkov_version: "3.4.14"
 
 # renovate: datasource=pypi depName=ansible-lint
 code_quality_tools_ansible_lint_version: "26.11.1"

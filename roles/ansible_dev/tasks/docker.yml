@@ -64,12 +64,6 @@
   become: true
   tags: [docker, ansible_dev]
 
-- name: Remove legacy Docker apt sources list
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/docker.list
-    state: absent
-  become: true
-
 # python3-debian is only installed for real on a real (non-check) run — see
 # the task above. Under --check it would still be missing at this point (a
 # normal apt task never installs anything for real in check mode), so

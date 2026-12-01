@@ -4,7 +4,7 @@ driver:
 
 platforms:
   - name: editor-ubuntu2404
-    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    image: geerlingguy/docker-ubuntu2404-ansible:latest@sha256:3456f49ebd970200d54912168ef64c10e8c222d67deab1478a303e61b68a83a7
     pre_build_image: true
     privileged: true
     cgroupns_mode: host
