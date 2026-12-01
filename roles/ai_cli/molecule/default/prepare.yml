@@ -56,28 +56,6 @@
             }
           }
       become: false
-
-    - name: Seed a legacy kiro_cli.zsh snippet from the removed standalone role
-      # Simulates a machine provisioned by an older collection version whose
-      # standalone kiro_cli role deployed ~/.config/zsh/conf.d/kiro_cli.zsh.
-      # verify.yml asserts the merged role's cleanup task removed it, so the
-      # orphan can't keep overriding the new kiro.zsh aliases.
-      ansible.builtin.file:
-        path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d"
-        state: directory
-        mode: "0755"
-      become: false
-
-    - name: Write the legacy kiro_cli.zsh content
-      ansible.builtin.copy:
-        dest: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/kiro_cli.zsh"
-        mode: "0644"
-        content: |
-          # Kiro CLI aliases — managed by Ansible (kiro_cli role)
-          alias ki='kiro-cli chat --trust-all-tools'
-          alias kil='kiro-cli login'
-      become: false
-
     - name: Create ~/.config/opencode directory
       ansible.builtin.file:
         path: "{{ ansible_facts['env']['HOME'] }}/.config/opencode"
