@@ -16,6 +16,28 @@ terminal_env_zsh_autosuggestions_version: "0.7.1"
 # renovate: datasource=github-tags depName=zsh-users/zsh-syntax-highlighting
 terminal_env_zsh_syntax_highlighting_version: "0.8.0"
 
+# Git-cloned zsh theme/plugins, handled by one loop in tasks/zsh.yml. Built from
+# the Renovate-tracked scalar versions above (Renovate's regex manager only reads
+# `name: "x.y.z"` scalars). `version` is the exact git ref: the upstream tag,
+# with a `v` prefix except for zsh-syntax-highlighting (tags are bare `0.8.0`).
+terminal_env_zsh_git_plugins:
+  - name: powerlevel10k
+    repo: https://github.com/romkatv/powerlevel10k.git
+    version: "v{{ terminal_env_zsh_powerlevel10k_version }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/themes/powerlevel10k"
+  - name: fzf-tab
+    repo: https://github.com/Aloxaf/fzf-tab.git
+    version: "v{{ terminal_env_zsh_fzf_tab_version }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/plugins/fzf-tab"
+  - name: zsh-autosuggestions
+    repo: https://github.com/zsh-users/zsh-autosuggestions.git
+    version: "v{{ terminal_env_zsh_autosuggestions_version }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
+  - name: zsh-syntax-highlighting
+    repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
+    version: "{{ terminal_env_zsh_syntax_highlighting_version }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
+
 # tmux
 # renovate: datasource=github-releases depName=catppuccin/tmux extractVersion=^v(?<version>.*)$
 terminal_env_tmux_catppuccin_version: "2.3.2"
