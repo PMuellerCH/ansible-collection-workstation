@@ -170,7 +170,7 @@ the `github` server receives the GitHub token. A Renovate bump changes the
 official `github/github-mcp-server` Go binary (it replaced the archived
 `@modelcontextprotocol/server-github` npm package): it is installed from the
 GitHub release into `~/.local/bin`, verified against GitHub's per-asset sha256
-digest fetched at run time, and reinstalled when `ai_cli_mcp_github_version`
+digest (resolved at run time by the `github_asset_digest` helper role), and reinstalled when `ai_cli_mcp_github_version`
 changes.
 
 The two `uvx`-launched servers (`awslabs.*`) set `UV_SYSTEM_CERTS: "true"` in
@@ -331,17 +331,21 @@ convention, **not** a deviation — so OpenCode does not belong with the
 
 anomalyco/opencode publishes no checksum file of any kind with its releases,
 so the archive (as for neovim in the `editor` role) is verified against GitHub's own
-per-asset sha256 digest: the role fetches the release metadata from the GitHub
-API for the pinned version, reads the `sha256` digest of the asset, and feeds
-it to `get_url`. The checksum is always derived from the pinned version, so a
+per-asset sha256 digest: the shared
+[`github_asset_digest`](../github_asset_digest/README.md) helper role reads the
+release metadata from the GitHub API for the pinned version, takes the `sha256`
+digest of the asset, and the result is fed to `get_url`. The same helper resolves
+the checksum for `github-mcp-server`. The checksum is always derived from the pinned version, so a
 Renovate version bump needs no manual checksum update, and if GitHub ever
-reports no digest for the asset the role fails loudly rather than skipping
+reports no digest for the asset the helper fails loudly rather than skipping
 verification. `ai_cli_opencode_github_api_token` (defaulting to the same
 `GH_TOKEN`/`GITHUB_TOKEN` lookup as `ai_cli_github_api_token`) only raises
 the API rate limit for that digest fetch; unauthenticated runs still work,
-subject to GitHub's 60 requests/hour per-IP limit. The metadata fetch is retried (3 retries, 15 s apart) to ride out
+subject to GitHub's 60 requests/hour per-IP limit. The helper retries the metadata request (3 retries, 15 s apart) to ride out
 transient GitHub API rate limiting or errors; it still fails loudly if every
-attempt fails.
+attempt fails. The metadata is read in memory, so no JSON file is written to or
+cleaned up from `~/.cache/opencode`; only the release tarball is staged there and removed after extraction.
+The helper only performs API reads, so it runs with `become: false` like the rest of the role.
 
 ### Notes
 
@@ -352,10 +356,14 @@ attempt fails.
   full path (`ai_cli_opencode_bin`), because `~/.local/bin` is not
   guaranteed to be on `$PATH` for a non-interactive Ansible run.
 - Install is detected by reading `opencode --version` at
-  `ai_cli_opencode_bin`; the download, checksum resolution, and extraction
-  only run when the installed version differs from the pinned one, so a
-  converged machine reports no change.
-- Under `ansible-playbook --check` the digest fetch, download, and install
+  `ai_cli_opencode_bin`; the result is stored in the `ai_cli_opencode_needs_install`
+  fact (true when opencode is enabled and the command failed or does not print the
+  pinned version). The download, checksum resolution, and extraction
+  only run when it is true, so a converged machine reports no change. The same
+  pattern is used as `ai_cli_mcp_github_needs_install` (github-mcp-server),
+  `ai_cli_kiro_needs_install` (binary absent) and `ai_cli_claude_code_needs_install`
+  (no symlink into `versions/<pinned version>`).
+- Under `ansible-playbook --check` the digest lookup, download, and install
   tasks are skipped (`not ansible_check_mode`), because they depend on the
-  fetched metadata and downloaded archive; the config and alias-snippet
+  resolved checksum and downloaded archive; the config and alias-snippet
   deployments still run.
