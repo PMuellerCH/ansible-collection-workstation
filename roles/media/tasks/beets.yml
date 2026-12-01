@@ -18,7 +18,7 @@
     state: inject
     inject_packages:
       - "pyacoustid=={{ media_beets_pyacoustid_version }}"
-  ignore_errors: "{{ ansible_check_mode }}"
+  when: not ansible_check_mode
 
 - name: Create beets config directory
   ansible.builtin.file:

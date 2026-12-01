@@ -17,9 +17,9 @@
     flatpakrepo_url: https://flathub.org/repo/flathub.flatpakrepo
     method: system
   become: true
-  ignore_errors: "{{ ansible_check_mode }}"
 
 # ---- Install Betterbird via Flatpak ----
+  when: not ansible_check_mode
 - name: Install Betterbird via Flatpak
   community.general.flatpak:
     name: eu.betterbird.Betterbird

@@ -31,8 +31,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: media_ncspot_current_version.rc != 0 or media_ncspot_version not in media_ncspot_current_version.stdout
-  ignore_errors: "{{ ansible_check_mode }}"
+  when: not ansible_check_mode and (media_ncspot_current_version.rc != 0 or media_ncspot_version not in media_ncspot_current_version.stdout)
 
 - name: Create ncspot config directory
   ansible.builtin.file:
