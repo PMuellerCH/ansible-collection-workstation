@@ -19,13 +19,13 @@
   become: true
 
 # ---- Install Betterbird via Flatpak ----
-  when: not ansible_check_mode
 - name: Install Betterbird via Flatpak
   community.general.flatpak:
     name: eu.betterbird.Betterbird
     state: present
     method: system
   become: true
+  when: not ansible_check_mode
 
 # ---- Install system spell checker ----
 - name: Install Swiss German spell checker
