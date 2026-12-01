@@ -70,12 +70,20 @@ so use `--tags neovim` to (re)deploy it; `--tags presenterm` covers the binary, 
   `/usr/local/bin/nvim → /opt/nvim-linux-x86_64/bin/nvim` is created.
 - **Checksum**: unlike lazygit, `neovim/neovim` publishes **no** per-release
   checksum file of any kind. The archive is instead verified against GitHub's
-  own per-asset digest: the role fetches the release metadata from the GitHub
-  API for the pinned `editor_neovim_version`, reads the `sha256` digest of
-  `nvim-linux-x86_64.tar.gz`, and feeds it to `get_url`. The checksum is always
-  derived from the pinned version, so a Renovate version bump needs no manual
-  checksum update. If GitHub ever reports no digest for the asset, the role
-  fails loudly rather than skipping verification.
+  own per-asset digest: the shared
+  [`github_asset_digest`](../github_asset_digest/README.md) helper role fetches
+  the release metadata from the GitHub API for the pinned `editor_neovim_version`,
+  reads the `sha256` digest of `nvim-linux-x86_64.tar.gz` (asset name kept in
+  `vars/main.yml`, internal), and the result is fed to `get_url`. The checksum is
+  always derived from the pinned version, so a Renovate version bump needs no
+  manual checksum update. If GitHub ever reports no digest for the asset, the role
+  fails loudly rather than skipping verification. The helper is called with
+  `include_role` (with `apply: tags`), so `--tags neovim` reaches it; the role
+  therefore needs the `pmuellerch.workstation` collection installed as a whole.
+- **Install guard**: right after the "Get installed neovim version" task the fact
+  `editor_neovim_needs_install` is computed once (true when neovim is enabled and
+  `nvim --version` failed or does not print the pinned version); the download,
+  extract and symlink steps all use it.
 - The LazyVim starter (`https://github.com/LazyVim/starter.git`) is cloned
   to `~/.config/nvim/` on first run only (guarded by a stat check on
   `init.lua`); `.git` is removed afterwards so the config is not a
