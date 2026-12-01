@@ -29,6 +29,32 @@ argument_specs:
         type: str
         required: false
         description: zsh-syntax-highlighting plugin version (github-tags zsh-users/zsh-syntax-highlighting).
+      terminal_env_zsh_git_plugins:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          Git-cloned zsh theme/plugins (powerlevel10k, fzf-tab, zsh-autosuggestions,
+          zsh-syntax-highlighting). Each item has name, repo, version (exact git ref)
+          and dest (clone directory). The default is built from the pinned
+          terminal_env_zsh_*_version variables; override those, not this list.
+        options:
+          name:
+            type: str
+            required: true
+            description: Short name, used as the loop label.
+          repo:
+            type: str
+            required: true
+            description: Git repository URL.
+          version:
+            type: str
+            required: true
+            description: Exact git ref (tag) to clone and to compare against the installed tag.
+          dest:
+            type: path
+            required: true
+            description: Clone directory.
       terminal_env_tmux_catppuccin_version:
         type: str
         required: false

@@ -33,6 +33,10 @@ collection role is otherwise required to have run first.
 
 ## Execution order
 
+The tasks live in `tasks/zsh.yml`, `tasks/kitty.yml` and `tasks/tmux.yml`; `tasks/main.yml` only dispatches
+to them (the tags below are unchanged). The four git-cloned zsh theme/plugins are handled by one loop over
+`terminal_env_zsh_git_plugins`.
+
 Tasks run in a fixed order — **zsh, then kitty, then tmux** — because zsh
 establishes `~/.config/zsh/conf.d/` and the `.zshrc` sourcing mechanism
 (`for f in ~/.config/zsh/conf.d/*.zsh; do source "$f"; done`) that tmux's
@@ -49,6 +53,7 @@ no-op-if-exists safety net, in case the task order is ever changed.
 | `terminal_env_zsh_fzf_tab_version` | see `defaults/main.yml` | fzf-tab plugin version (github-tags: `Aloxaf/fzf-tab`) |
 | `terminal_env_zsh_autosuggestions_version` | see `defaults/main.yml` | zsh-autosuggestions plugin version (github-tags: `zsh-users/zsh-autosuggestions`) |
 | `terminal_env_zsh_syntax_highlighting_version` | see `defaults/main.yml` | zsh-syntax-highlighting plugin version (github-tags: `zsh-users/zsh-syntax-highlighting`) |
+| `terminal_env_zsh_git_plugins` | see `defaults/main.yml` | List of git-cloned zsh theme/plugins (`name`, `repo`, `version` = exact git ref, `dest`), built from the pinned `terminal_env_zsh_*_version` variables above; override those versions rather than the list |
 | `terminal_env_tmux_catppuccin_version` | see `defaults/main.yml` | Catppuccin tmux plugin version (github-releases: `catppuccin/tmux`) |
 
 ## Example Playbook

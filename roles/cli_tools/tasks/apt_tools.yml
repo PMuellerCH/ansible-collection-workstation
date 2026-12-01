@@ -1,0 +1,24 @@
+---
+# Tools that are a plain `apt install <package>` and nothing else (no pin, no
+# config, no post-step), installed in one apt call. They have no per-tool tags
+# (tags cannot be set per loop item); the `cli_tools_<tool>_enabled` switches
+# still select which ones are installed. `fd` stays in fd.yml (symlink step).
+- name: Install the enabled apt-only cli tools
+  ansible.builtin.apt:
+    name: "{{ _cli_tools_apt_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  vars:
+    _cli_tools_apt_packages: >-
+      {{ (['duf'] if cli_tools_duf_enabled else [])
+      + (['eza'] if cli_tools_eza_enabled else [])
+      + (['gping'] if cli_tools_gping_enabled else [])
+      + (['hexyl'] if cli_tools_hexyl_enabled else [])
+      + (['htop'] if cli_tools_htop_enabled else [])
+      + (['ripgrep'] if cli_tools_ripgrep_enabled else [])
+      + (['sd'] if cli_tools_sd_enabled else [])
+      + (['zoxide'] if cli_tools_zoxide_enabled else []) }}
+  when: _cli_tools_apt_packages | length > 0
+  tags: [apt_tools, cli_tools]

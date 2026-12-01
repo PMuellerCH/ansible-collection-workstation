@@ -1,0 +1,161 @@
+---
+# --- zsh ---
+# Runs first: establishes ~/.config/zsh/conf.d/ and the .zshrc sourcing
+# mechanism that the tmux section's auto-start snippet plugs into.
+- name: Install zsh
+  ansible.builtin.apt:
+    name: zsh
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  tags: [zsh, terminal_env]
+
+- name: Check if oh-my-zsh is already installed
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh"
+  become: false
+  register: terminal_env_zsh_omz_stat
+  tags: [zsh, terminal_env]
+
+- name: Install oh-my-zsh
+  ansible.builtin.shell: >
+    set -o pipefail &&
+    curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/{{ terminal_env_zsh_omz_commit }}/tools/install.sh |
+    RUNZSH=no CHSH=no sh
+  args:
+    executable: /bin/bash
+  become: false
+  when: not terminal_env_zsh_omz_stat.stat.exists
+  changed_when: true
+  # noqa: command-instead-of-module - oh-my-zsh only supports shell script installation
+  tags: [zsh, terminal_env]
+
+# The git-cloned theme/plugins come from terminal_env_zsh_git_plugins
+# (defaults/main.yml). Three loops over that list: read the installed tag,
+# remove a clone whose tag differs from the pinned ref, clone at the pinned ref.
+- name: Check installed version of the git-cloned zsh theme and plugins
+  ansible.builtin.command:
+    cmd: git -C "{{ item.dest }}" tag --points-at HEAD
+  become: false
+  register: terminal_env_zsh_git_installed
+  loop: "{{ terminal_env_zsh_git_plugins }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+  failed_when: false
+  # Pure read, no side effects — force it to run for real even under
+  # --check. Otherwise command tasks are skipped under check mode by
+  # default, leaving .rc/.stdout undefined, which makes the version-mismatch
+  # `when:` below on the removal/clone tasks spuriously evaluate true.
+  check_mode: false
+  # noqa: command-instead-of-module - ansible.builtin.git cannot query the current tag; no module alternative exists
+  tags: [zsh, terminal_env]
+
+- name: Remove the git-cloned zsh theme and plugins whose clone is not at the pinned version
+  # update: false on a depth=1 (shallow) clone can't reliably fetch/switch to
+  # a new tag when the pinned version changes — a fetch would need the new
+  # tag's objects, which a shallow clone doesn't have. Since the `when:`
+  # below detects a version mismatch, remove-and-reclone is simpler and more
+  # reliable than teaching the clone task to update in place.
+  ansible.builtin.file:
+    path: "{{ item.item.dest }}"
+    state: absent
+  become: false
+  loop: "{{ terminal_env_zsh_git_installed.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc != 0 or item.item.version not in item.stdout
+  tags: [zsh, terminal_env]
+
+- name: Clone the zsh theme and plugins at the pinned version
+  ansible.builtin.git:
+    repo: "{{ item.item.repo }}"
+    dest: "{{ item.item.dest }}"
+    version: "{{ item.item.version }}"
+    depth: 1
+    update: false
+  become: false
+  loop: "{{ terminal_env_zsh_git_installed.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc != 0 or item.item.version not in item.stdout
+  tags: [zsh, terminal_env]
+
+- name: Clone Catppuccin Mocha theme for zsh-syntax-highlighting
+  ansible.builtin.git:
+    repo: https://github.com/catppuccin/zsh-syntax-highlighting.git
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/catppuccin-zsh-syntax-highlighting"
+    update: false
+  become: false
+  # No version tags available — pinned to initial clone; update manually by deleting the directory
+  # noqa: latest[git] - no version tags published upstream, see comment above
+  tags: [zsh, terminal_env]
+
+- name: Set ZDOTDIR in /etc/zsh/zshenv so zsh reads config from ~/.config/zsh/
+  ansible.builtin.lineinfile:
+    path: /etc/zsh/zshenv
+    line: 'export ZDOTDIR="$HOME/.config/zsh"'
+    create: true
+    mode: "0644"
+  become: true
+  tags: [zsh, terminal_env]
+
+- name: Create zsh config directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh"
+    state: directory
+    mode: "0755"
+  become: false
+  tags: [zsh, terminal_env]
+
+- name: Create zsh conf.d directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d"
+    state: directory
+    mode: "0755"
+  become: false
+  tags: [zsh, terminal_env]
+
+- name: Deploy .zshrc from template
+  ansible.builtin.template:
+    src: .zshrc.j2
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/.zshrc"
+    mode: "0644"
+    backup: true
+  become: false
+  tags: [zsh, terminal_env]
+
+- name: Create ~/.zshrc symlink to XDG config location
+  ansible.builtin.file:
+    src: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/.zshrc"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    state: link
+    force: true
+  become: false
+  tags: [zsh, terminal_env]
+
+- name: Deploy p10k config
+  ansible.builtin.copy:
+    src: .p10k.zsh
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/.p10k.zsh"
+    mode: "0644"
+    force: false
+  become: false
+  tags: [zsh, terminal_env]
+
+- name: Set zsh as default shell
+  ansible.builtin.user:
+    name: "{{ ansible_facts['user_id'] }}"
+    shell: /usr/bin/zsh
+  become: true
+  tags: [zsh, terminal_env]
+
+- name: Deploy direnv ZSH hook
+  ansible.builtin.copy:
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/direnv.zsh"
+    mode: "0644"
+    content: |
+      eval "$(direnv hook zsh)"
+  become: false
+  tags: [zsh, terminal_env]
