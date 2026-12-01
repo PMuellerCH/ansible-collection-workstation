@@ -1,0 +1,17 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    # The host CA bundle (needed behind a TLS-inspecting proxy) is mounted at
+    # /tmp/host-ca-bundle.crt and copied over the container's bundle instead of being
+    # bind-mounted onto it: the maintenance role runs `apt upgrade`, and when a
+    # ca-certificates update is pending dpkg cannot replace a read-only mounted file.
+    - name: Trust the host CA bundle
+      ansible.builtin.copy:
+        src: /tmp/host-ca-bundle.crt
+        dest: /etc/ssl/certs/ca-certificates.crt
+        remote_src: true
+        mode: "0644"
+      changed_when: false
