@@ -1,0 +1,56 @@
+---
+# Resolves the per-asset sha256 digest GitHub publishes in the release
+# metadata and stores `sha256:<hex>` in the fact named by
+# github_asset_digest_result_var, ready for get_url's `checksum:`.
+#
+# Self-contained: no temp directory, no file, no state from the caller. The
+# metadata is read with `uri` + `return_content`, so there is nothing to clean
+# up. Privileges are not needed; `become` is inherited from the caller.
+- name: Fetch the GitHub release metadata
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ github_asset_digest_repo }}/releases/tags/{{ github_asset_digest_tag }}"
+    headers: >-
+      {{ {'Accept': 'application/vnd.github+json'}
+         | combine({'Authorization': 'Bearer ' + github_asset_digest_token}
+                   if github_asset_digest_token else {}) }}
+    return_content: true
+  # Suppress output only when a token is in use, so the Bearer header cannot
+  # leak into invocation.module_args under -v or on failure. Unauthenticated
+  # runs keep full logging.
+  no_log: "{{ github_asset_digest_token | length > 0 }}"
+  register: _github_asset_digest_release
+  until: _github_asset_digest_release is succeeded
+  # GitHub answers 403 when the unauthenticated per-IP rate limit is hit and
+  # transient 5xx now and then; a few spaced retries ride out the short ones.
+  retries: "{{ github_asset_digest_retries }}"
+  delay: "{{ github_asset_digest_delay }}"
+  when: not ansible_check_mode
+
+- name: Select the digest of the requested asset
+  ansible.builtin.set_fact:
+    _github_asset_digest_value: >-
+      {{ _github_asset_digest_release.json.assets
+         | selectattr('name', 'equalto', github_asset_digest_asset)
+         | map(attribute='digest') | select('string') | first | default('') }}
+  when: not ansible_check_mode
+
+- name: Assert GitHub published a sha256 digest for the asset
+  ansible.builtin.assert:
+    that: _github_asset_digest_value.startswith('sha256:')
+    fail_msg: >-
+      GitHub published no sha256 digest for {{ github_asset_digest_asset }}
+      ({{ github_asset_digest_tag }}); cannot verify the download.
+  when: not ansible_check_mode
+
+- name: Store the digest in the requested fact
+  ansible.builtin.set_fact:
+    "{{ github_asset_digest_result_var }}": "{{ _github_asset_digest_value }}"
+  when: not ansible_check_mode
+
+# --check: nothing is fetched. The fact still exists, empty, so a consumer's
+# later reference does not fail; consumers keep their own
+# `not ansible_check_mode` guard on the download that uses it.
+- name: Set an empty digest in check mode
+  ansible.builtin.set_fact:
+    "{{ github_asset_digest_result_var }}": ""
+  when: ansible_check_mode
