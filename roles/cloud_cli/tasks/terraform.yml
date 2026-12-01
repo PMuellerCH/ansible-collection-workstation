@@ -62,12 +62,6 @@
   become: true
   tags: [terraform, cloud_cli]
 
-- name: Remove legacy HashiCorp apt sources list
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/hashicorp.list
-    state: absent
-  become: true
-
 # terraform/vault package integrity is verified by apt itself against the
 # HashiCorp repo's signed Release metadata (signed_by above) — no separate
 # per-package checksum needed on top of that. Skipped under --check for the

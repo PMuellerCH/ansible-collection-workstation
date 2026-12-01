@@ -102,14 +102,6 @@
       when: base_nodejs_key_tmp.path is defined
       tags: [nodejs, base]
 
-- name: Remove legacy NodeSource apt sources list
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/nodesource.list
-    state: absent
-  become: true
-  when: base_nodejs_enabled
-  tags: [nodejs, base]
-
 - name: Add NodeSource apt repository for Node.js LTS {{ base_nodejs_major_version }}
   # python3-debian is only installed for real on a real (non-check) run —
   # see the task above. Under --check it would still be missing at this

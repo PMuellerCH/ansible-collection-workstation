@@ -195,20 +195,6 @@
           - "\"alias \" + ai_cli_kiro_alias_login + \"='kiro-cli login'\" in (_ai_cli_kiro_zsh_snippet_content.content | b64decode)"
 
 
-    - name: Stat the legacy kiro_cli.zsh snippet (seeded in prepare.yml)
-      ansible.builtin.stat:
-        path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/kiro_cli.zsh"
-      register: _ai_cli_kiro_legacy_snippet
-
-
-    - name: Assert the legacy kiro_cli.zsh orphan was removed on upgrade
-      # Proves the cleanup task removes the snippet the removed standalone
-      # kiro_cli role used to deploy, so it can't keep overriding kiro.zsh.
-      ansible.builtin.assert:
-        that: not _ai_cli_kiro_legacy_snippet.stat.exists
-        fail_msg: "Legacy kiro_cli.zsh was not removed; it would override the merged role's kiro.zsh aliases."
-
-
     # opencode
 
     # Verifies what a headless container can check: the pinned binary was

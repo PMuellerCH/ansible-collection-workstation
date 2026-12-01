@@ -149,28 +149,6 @@
     - ai_cli_kiro_deploy_shell_aliases
   tags: [kiro, ai_cli]
 
-- name: Remove legacy kiro_cli.zsh alias snippet from the standalone role
-  # Older versions of this collection shipped Kiro CLI as a standalone
-  # kiro_cli role that deployed ~/.config/zsh/conf.d/kiro_cli.zsh. This role
-  # now deploys kiro.zsh instead. Both files are auto-sourced from conf.d, so
-  # a leftover kiro_cli.zsh would keep defining ki/kil in parallel with this
-  # role's kiro.zsh; depending on the locale's glob collation it may even be
-  # sourced last and override a customized alias. Remove the orphan on
-  # upgrade. Unconditional (no content guard, unlike base's vault.zsh cleanup):
-  # that filename was owned exclusively by the removed kiro_cli role — no other
-  # role ever wrote it and a hand-written file at this exact path is not a
-  # supported configuration — so there is nothing of another role's to
-  # preserve. Gated on ai_cli_kiro_enabled only (not the alias sub-toggle),
-  # so a user who sets ai_cli_kiro_deploy_shell_aliases: false to supply
-  # their own ki/kil still gets the stale snippet cleared, and matches the
-  # feature-toggle-only gating of the claude-code legacy cleanups above.
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/kiro_cli.zsh"
-    state: absent
-  become: false
-  when: ai_cli_kiro_enabled
-  tags: [kiro, ai_cli]
-
 - name: Deploy kiro-cli shell alias snippet
   ansible.builtin.template:
     src: kiro.zsh.j2

@@ -92,10 +92,6 @@
 - name: Install dust
   ansible.builtin.apt:
     deb: "{{ cli_tools_dl_tmp.path }}/du-dust_{{ cli_tools_dust_version }}_amd64.deb"
-    # A machine provisioned by an older version of this role may still have
-    # du-dust dpkg-held from before the hold task was removed — without
-    # this, apt refuses to install a newer pinned .deb over a held package.
-    allow_change_held_packages: true
   become: true
   when: >-
     not ansible_check_mode and
