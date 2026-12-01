@@ -6,3 +6,7 @@
 # nodejs) and relies on base's defaults for the NodeSource settings.
 roles/base/tasks/nodejs.yml
 roles/base/defaults/main.yml
+#
+# opencode.yml and github_mcp_server.yml resolve their download checksum
+# through the github_asset_digest helper role (include_role).
+roles/github_asset_digest/**

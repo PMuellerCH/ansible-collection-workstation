@@ -68,6 +68,13 @@
   when: ai_cli_claude_code_enabled
   tags: [claude-code, ai_cli]
 
+- name: Decide whether Claude Code needs installing via npm
+  ansible.builtin.set_fact:
+    ai_cli_claude_code_needs_install: >-
+      {{ ai_cli_claude_code_enabled and
+         not (ai_cli_claude_code_link_stat.stat.lnk_source | default('') is search('/claude/versions/' ~ (ai_cli_claude_code_version | regex_escape) ~ '(/|$)')) }}
+  tags: [claude-code, ai_cli]
+
 - name: Install Claude Code CLI globally via npm
   # NPM_CONFIG_PREFIX here too, not just via the environment.d file above:
   # environment.d only takes effect for new systemd user sessions started
@@ -89,10 +96,7 @@
   failed_when:
     - ai_cli_claude_code_npm.failed | default(false)
     - "'EEXIST' not in (ai_cli_claude_code_npm.msg | default('')) ~ (ai_cli_claude_code_npm.stderr | default(''))"
-  when: >-
-    ai_cli_claude_code_enabled and
-    not ansible_check_mode and
-    not (ai_cli_claude_code_link_stat.stat.lnk_source | default('') is search('/claude/versions/' ~ (ai_cli_claude_code_version | regex_escape) ~ '(/|$)'))
+  when: not ansible_check_mode and ai_cli_claude_code_needs_install
   tags: [claude-code, ai_cli]
 
 - name: Get installed Claude Code version
