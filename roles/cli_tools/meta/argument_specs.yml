@@ -118,6 +118,11 @@ argument_specs:
         description: Whether to install yazi (from a GitHub-released .deb).
         required: false
         type: bool
+      cli_tools_ctty_enabled:
+        default: true
+        description: Whether to install ctty (connection manager TUI, from a checksum-verified GitHub release tarball).
+        required: false
+        type: bool
       cli_tools_bat_theme_ref:
         default: "6810349b28055dce54076712fc05fc68da4b8ec0"  # pragma: allowlist secret
         description: Pinned commit of catppuccin/bat the theme file is downloaded from (immutable, unlike the "main" branch).
@@ -176,6 +181,10 @@ argument_specs:
         type: str
       cli_tools_moor_version:
         description: moor version (github-releases walles/moar), installed from a checksum-verified bare binary.
+        required: false
+        type: str
+      cli_tools_ctty_version:
+        description: ctty version (github-releases zsuroy/ctty), installed from a checksum-verified binary tarball.
         required: false
         type: str
       cli_tools_yazi_version:

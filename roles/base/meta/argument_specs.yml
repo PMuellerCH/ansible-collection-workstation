@@ -36,7 +36,7 @@ argument_specs:
       base_https_proxy:
         type: str
         required: false
-        default: ""
+        default: "{{ base_http_proxy }}"
         description: >-
           Corporate HTTPS proxy URL. Defaults to base_http_proxy (see
           defaults/main.yml) so a single proxy URL covers both protocols;

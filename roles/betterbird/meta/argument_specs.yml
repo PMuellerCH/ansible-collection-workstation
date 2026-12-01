@@ -68,14 +68,10 @@ argument_specs:
         type: str
         required: false
         description: hunspell-de-ch apt package version, see defaults/main.yml
-      betterbird_dict_de_ch_version:
-        type: str
-        required: false
-        description: Swiss German dictionary extension version (no Renovate datasource), see defaults/main.yml
       betterbird_dict_de_ch_url:
         type: str
         required: false
-        description: Swiss German dictionary extension download URL, see defaults/main.yml
+        description: Swiss German dictionary extension download URL (version 2.1 is encoded in the URL, update manually), see defaults/main.yml
       betterbird_dict_de_ch_checksum:
         type: str
         required: false
