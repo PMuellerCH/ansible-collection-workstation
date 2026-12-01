@@ -20,54 +20,23 @@
           cli_tools_moor_version not in cli_tools_moor_current_version.stdout | default('')) }}
   tags: [moor, cli_tools]
 
-- name: Fetch moor release metadata for the GitHub asset digest
-  ansible.builtin.get_url:
-    url: "https://api.github.com/repos/walles/moar/releases/tags/v{{ cli_tools_moor_version }}"
-    dest: "{{ cli_tools_dl_tmp.path }}/moor-v{{ cli_tools_moor_version }}_release.json"
-    force: true
-    headers: >-
-      {{ {'Accept': 'application/vnd.github+json'}
-         | combine({'Authorization': 'Bearer ' + cli_tools_github_api_token}
-                   if cli_tools_github_api_token else {}) }}
-    mode: "0644"
-  no_log: "{{ cli_tools_github_api_token | length > 0 }}"
-  register: cli_tools_moar_release_fetch
-  until: cli_tools_moar_release_fetch is succeeded
-  # GitHub answers 403 when the unauthenticated per-IP rate limit is hit and
-  # transient 5xx now and then; a few spaced retries ride out the short ones.
-  retries: 3
-  delay: 15
-  when: not ansible_check_mode and cli_tools_moor_needs_install
-  tags: [moor, cli_tools]
-
-- name: Read moor release metadata
-  ansible.builtin.slurp:
-    path: "{{ cli_tools_dl_tmp.path }}/moor-v{{ cli_tools_moor_version }}_release.json"
-  register: cli_tools_moor_release_raw
-  when: not ansible_check_mode and cli_tools_moor_needs_install
-  tags: [moor, cli_tools]
-
-- name: Resolve moor binary checksum from the release metadata
-  ansible.builtin.set_fact:
-    cli_tools_moor_checksum: >-
-      {{ (cli_tools_moor_release_raw.content | b64decode | from_json).assets
-         | selectattr('name', 'equalto', 'moor-v' + cli_tools_moor_version + '-linux-amd64')
-         | map(attribute='digest') | select('string') | first | default('') }}
-  when: not ansible_check_mode and cli_tools_moor_needs_install
-  tags: [moor, cli_tools]
-
-- name: Assert GitHub published a sha256 digest for the moor binary
-  ansible.builtin.assert:
-    that: cli_tools_moor_checksum.startswith('sha256:')
-    fail_msg: >-
-      GitHub published no sha256 digest for moor-v{{ cli_tools_moor_version }}-linux-amd64;
-      cannot verify the download.
+- name: Resolve moor checksum from the GitHub asset digest
+  ansible.builtin.include_role:
+    name: pmuellerch.workstation.github_asset_digest
+    apply:
+      tags: [moor, cli_tools]
+  vars:
+    github_asset_digest_repo: walles/moar
+    github_asset_digest_tag: "v{{ cli_tools_moor_version }}"
+    github_asset_digest_asset: "{{ _cli_tools_moor_asset }}"
+    github_asset_digest_token: "{{ cli_tools_github_api_token }}"
+    github_asset_digest_result_var: cli_tools_moor_checksum
   when: not ansible_check_mode and cli_tools_moor_needs_install
   tags: [moor, cli_tools]
 
 - name: Install moor binary to /usr/local/bin
   ansible.builtin.get_url:
-    url: "https://github.com/walles/moar/releases/download/v{{ cli_tools_moor_version }}/moor-v{{ cli_tools_moor_version }}-linux-amd64"
+    url: "https://github.com/walles/moar/releases/download/v{{ cli_tools_moor_version }}/{{ _cli_tools_moor_asset }}"
     dest: /usr/local/bin/moor
     checksum: "{{ cli_tools_moor_checksum }}"
     mode: "0755"
