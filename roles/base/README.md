@@ -127,11 +127,6 @@ cascades to every task in the role and defeats this per-tool filtering.
   Vault shell integration when terraform/vault are enabled. Set both
   `base_vault_addr` and `cloud_cli_vault_addr` to the same value if you use
   both roles together.
-- On machines that ran an older version of this role (pre the `base-vault.zsh`
-  rename), the role auto-removes a legacy `~/.config/zsh/conf.d/vault.zsh`
-  left over from before — but only if its content is still the old
-  single-line `export VAULT_ADDR=...` snippet, never a `cloud_cli`-managed
-  `vault.zsh`.
 - All apt-installed packages (see the note under Role Variables above) are
   installed unpinned via `state: present`, not exact-version-pinned and
   dpkg-held. Pinning+holding an apt package breaks the next version bump on
