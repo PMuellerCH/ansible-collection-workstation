@@ -1,4 +1,13 @@
 ---
+- name: Refresh the apt package index
+  ansible.builtin.include_tasks:
+    file: apt_update.yml
+    apply:
+      tags: [system, base]
+  vars:
+    base_apt_cache_valid_time: 3600
+  tags: [system, base]
+
 - name: Install base packages
   ansible.builtin.apt:
     name:
@@ -12,8 +21,6 @@
       - openssl
       - direnv
     state: present
-    update_cache: true
-    cache_valid_time: 3600
   become: true
   tags: [system, base]
 
