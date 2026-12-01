@@ -29,6 +29,15 @@ base_python_uv_version: "0.13.10"
 # renovate: datasource=github-releases depName=ryanoasis/nerd-fonts extractVersion=^v(?<version>.*)$
 base_fonts_nerd_font_version: "3.5.1"
 
+# ---- apt ----
+# Hosts of the apt sources that base manages itself (Ubuntu archive and mirrors,
+# NodeSource). When `apt-get update` fails for one of these, base fails. A failure
+# for any other (third-party) repository, e.g. a rotated signing key, only prints a
+# warning: the role that owns that repository refreshes its own key later (#264).
+base_apt_critical_hosts:
+  - ubuntu.com
+  - nodesource.com
+
 # ---- nodejs ----
 # Whether to install Node.js (NodeSource apt repository). The ai_cli and editor roles
 # need a working node/npm; disable only if another source provides it.

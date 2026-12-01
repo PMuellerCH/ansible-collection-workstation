@@ -1,0 +1,48 @@
+---
+# Judge the result of `apt-get update` in `base_apt_update` (see apt_update.yml).
+#
+# Fails when
+#   - apt reported an error or a fetch failure for a base-managed source
+#     (host matches `base_apt_critical_hosts`: Ubuntu archive, NodeSource), or
+#   - apt exited non-zero for any reason other than third-party repositories
+#     that are "not signed" (lock held, I/O error, ... — not attributable).
+# A third-party repository with a missing or rotated key only produces a warning;
+# the role that owns that repository refreshes its own key later.
+
+- name: Work out which apt sources failed
+  ansible.builtin.set_fact:
+    base_apt_output_lines: "{{ base_apt_update.stdout_lines + base_apt_update.stderr_lines }}"
+    base_apt_critical_url: "https?://[^/ ']*({{ base_apt_critical_hosts | map('regex_escape') | join('|') }})"
+
+- name: Collect the failure lines
+  ansible.builtin.set_fact:
+    base_apt_error_lines: "{{ base_apt_output_lines | select('match', '^E: ') | list }}"
+    base_apt_critical_failures: >-
+      {{ base_apt_output_lines
+         | select('match', '^(Err:[0-9]+ |W: Failed to fetch |W: GPG error: |E: ).*' ~ base_apt_critical_url)
+         | list }}
+    base_apt_foreign_unsigned: >-
+      {{ base_apt_output_lines
+         | select('match', "^E: The repository 'https?://[^ ]+ .* is not signed[.]")
+         | reject('search', base_apt_critical_url)
+         | list }}
+
+- name: Warn about third-party repositories that could not be updated
+  ansible.builtin.debug:
+    msg: >-
+      apt could not verify third-party repositories; continuing because they are not managed by base
+      (the role that owns each repository refreshes its key itself): {{ base_apt_foreign_unsigned }}
+  when: base_apt_update.rc != 0 and base_apt_foreign_unsigned | length > 0
+
+- name: Assert the base-managed apt sources were updated
+  ansible.builtin.assert:
+    that:
+      - base_apt_critical_failures | length == 0
+      - >-
+        base_apt_update.rc == 0 or
+        (base_apt_error_lines | length > 0 and
+         (base_apt_error_lines | difference(base_apt_foreign_unsigned) | length) == 0)
+    fail_msg: >-
+      apt-get update failed for a source that base manages or for an unexplained reason
+      (rc={{ base_apt_update.rc }}): {{ (base_apt_critical_failures + base_apt_error_lines) | unique | join(' | ') }}
+    quiet: true

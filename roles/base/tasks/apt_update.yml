@@ -1,0 +1,48 @@
+---
+# Refresh the apt package index without letting a broken THIRD-PARTY repository
+# stop the base role.
+#
+# `ansible.builtin.apt` with `update_cache: true` fails the whole task when any
+# configured source cannot be verified, including repositories that belong to
+# roles which have not run yet (e.g. HashiCorp after a signing-key rotation, see
+# #264). `base` must stay the first role, so it only cares about the sources it
+# manages itself: the Ubuntu archive and NodeSource (`base_apt_critical_hosts`).
+#
+# Input (set via `vars:` on include_tasks):
+#   base_apt_cache_valid_time   seconds an index younger than this is reused;
+#                               0 forces a refresh (default 3600, like the apt
+#                               module's cache_valid_time)
+#
+# Callers include this file instead of passing `update_cache` to the apt module.
+# Not run in check mode: apt-get update changes the system and the apt module
+# does not refresh the cache in check mode either.
+
+- name: Look for a fresh apt package index
+  ansible.builtin.find:
+    paths: /var/lib/apt/periodic
+    patterns: update-success-stamp
+    age: "-{{ base_apt_cache_valid_time | default(3600) }}s"
+  register: base_apt_fresh_stamp
+  when: not ansible_check_mode and (base_apt_cache_valid_time | default(3600)) > 0
+
+- name: Refresh the apt package index
+  ansible.builtin.command:
+    argv:
+      - apt-get
+      - -o
+      - Acquire::Retries=3
+      - update
+  register: base_apt_update
+  # Judged by apt_update_check.yml, not by the exit code alone: apt exits 100 for
+  # a repository whose key is missing even though the other sources updated fine.
+  failed_when: false
+  changed_when: false
+  become: true
+  when: >-
+    not ansible_check_mode and
+    ((base_apt_cache_valid_time | default(3600)) <= 0 or
+     (base_apt_fresh_stamp.matched | default(0)) == 0)
+
+- name: Fail only when a base-managed source could not be updated
+  ansible.builtin.include_tasks: apt_update_check.yml
+  when: base_apt_update is not skipped
