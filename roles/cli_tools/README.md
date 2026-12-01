@@ -13,7 +13,7 @@ port or no themeable config). `emoji-fzf` covers only the CLI picker — the GUI
 
 > **Size:** with 21 components this role is above the "~8 components per role" budget from #130. Decision (#173): it
 > stays one role. The components are small, independent task files (about 50 lines on average, 11 to 121) behind per-tool switches and
-> per-tool tags; they share only the shell snippet and the per-run download directory. The Molecule job takes about
+> (except the eight plain-apt tools) per-tool tags; they share only the shell snippet and the per-run download directory. The Molecule job takes about
 > 5 minutes in CI (roughly 230-335 s), comparable to or below `cloud_cli` and `ansible_dev` (up to about 10 minutes in
 > recent runs), so runtime is no reason to split. A split would rename roles and variables (a breaking change for every consumer playbook) and duplicate the
 > shell-snippet and staging boilerplate, without isolating any Renovate churn. Revisit if a component needs its own
@@ -94,6 +94,11 @@ aliases to take effect. `emoji-fzf`'s `emoji` function pipes through `wl-copy` (
 
 Every component has its own tag in addition to `cli_tools` (the tool name, `emoji_fzf` for emoji-fzf); `shell` selects
 the alias snippet. The snippet is also (re)deployed whenever a single tool tag runs.
+
+The eight plain-apt tools (`duf`, `eza`, `gping`, `hexyl`, `htop`, `ripgrep`, `sd`, `zoxide`) are installed in one apt call
+(`tasks/apt_tools.yml`) and share the tag `apt_tools` (plus `cli_tools`). Their former per-tool tags (`--tags sd`, `--tags eza`, ...)
+no longer exist, because tags cannot be set per loop item. Use `--tags apt_tools` or `--tags cli_tools`; which of the eight are
+installed is still controlled by the `cli_tools_<tool>_enabled` switches. `fd` keeps its own tag (it has a symlink step).
 
 **Do not** put an outer `tags:` on the role invocation in your play — it cascades to every task and defeats the per-component filtering.
 
