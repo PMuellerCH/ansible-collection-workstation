@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  role_name: github_asset_digest
+  namespace: pmuellerch
+  author: Philipp Müller
+  license: MIT
+  description: >-
+    Internal helper: resolves the sha256 digest GitHub publishes for a release
+    asset, for use as a get_url checksum
+  min_ansible_version: "2.17"
+dependencies: []

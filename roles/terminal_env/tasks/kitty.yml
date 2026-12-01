@@ -1,0 +1,26 @@
+---
+- name: Install kitty
+  ansible.builtin.apt:
+    name: kitty
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  tags: [kitty, terminal_env]
+
+- name: Create kitty config directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/kitty"
+    state: directory
+    mode: "0755"
+  become: false
+  tags: [kitty, terminal_env]
+
+- name: Copy kitty.conf
+  ansible.builtin.copy:
+    src: kitty.conf
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/kitty/kitty.conf"
+    mode: "0644"
+    force: false
+  become: false
+  tags: [kitty, terminal_env]

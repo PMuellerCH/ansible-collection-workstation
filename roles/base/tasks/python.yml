@@ -1,5 +1,14 @@
 ---
 # ---- python ----
+- name: Refresh the apt package index
+  ansible.builtin.include_tasks:
+    file: apt_update.yml
+    apply:
+      tags: [python, base]
+  vars:
+    base_apt_cache_valid_time: 3600
+  tags: [python, base]
+
 - name: Install Python toolchain
   ansible.builtin.apt:
     name:
@@ -7,8 +16,6 @@
       - python3-pip
       - python3-venv
     state: present
-    update_cache: true
-    cache_valid_time: 3600
   become: true
   tags: [python, base]
 

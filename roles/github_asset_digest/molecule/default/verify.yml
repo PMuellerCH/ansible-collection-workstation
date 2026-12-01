@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Look for the asset downloaded in converge with the resolved checksum
+      ansible.builtin.stat:
+        path: /tmp/gad_jaq
+      register: github_asset_digest_test_binary
+
+    - name: Assert the checksum-verified download is present
+      ansible.builtin.assert:
+        that: github_asset_digest_test_binary.stat.exists and github_asset_digest_test_binary.stat.size > 0

@@ -28,6 +28,12 @@
       "description": "Skip 2.21.0 — VariableLayer circular import bug breaks playbook execution; propose 2.21.1+ when available"
     },
     {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ubuntu"],
+      "allowedVersions": "24.04",
+      "description": "Molecule test image for the Ubuntu 24.04 (Noble) target: keep the 24.04 tag and let Renovate refresh only its digest; a new Ubuntu release is a deliberate platform decision."
+    },
+    {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "automergeStrategy": "squash",
@@ -35,6 +41,17 @@
     }
   ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Molecule container images pinned as image:tag@sha256:digest in roles/*/molecule/*/molecule.yml",
+      "managerFilePatterns": [
+        "/^roles/.+/molecule/.+/molecule\\.yml$/"
+      ],
+      "matchStrings": [
+        "image: (?<depName>[^:\\s@]+(?:/[^:\\s@]+)*):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
     {
       "customType": "regex",
       "description": "Update versions pinned in Ansible role defaults via inline renovate comments",

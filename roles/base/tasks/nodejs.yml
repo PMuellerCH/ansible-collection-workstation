@@ -2,6 +2,16 @@
 # Node.js LTS from the NodeSource apt repository. The ai_cli role (Claude Code) and
 # the editor role (mermaid-cli) need a working node/npm; they do not install Node.js
 # themselves, so run this component (or the whole base role) before them.
+- name: Refresh the apt package index
+  ansible.builtin.include_tasks:
+    file: apt_update.yml
+    apply:
+      tags: [nodejs, base]
+  vars:
+    base_apt_cache_valid_time: 3600
+  when: base_nodejs_enabled
+  tags: [nodejs, base]
+
 - name: Install prerequisites for NodeSource apt setup
   # python3-debian is required by the ansible.builtin.deb822_repository
   # module used below (it is not present by default on a minimal Ubuntu
@@ -10,8 +20,6 @@
   ansible.builtin.apt:
     name: [ca-certificates, curl, gnupg, python3-debian]
     state: present
-    update_cache: true
-    cache_valid_time: 3600
   become: true
   when: base_nodejs_enabled
   tags: [nodejs, base]
@@ -102,14 +110,6 @@
       when: base_nodejs_key_tmp.path is defined
       tags: [nodejs, base]
 
-- name: Remove legacy NodeSource apt sources list
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/nodesource.list
-    state: absent
-  become: true
-  when: base_nodejs_enabled
-  tags: [nodejs, base]
-
 - name: Add NodeSource apt repository for Node.js LTS {{ base_nodejs_major_version }}
   # python3-debian is only installed for real on a real (non-check) run —
   # see the task above. Under --check it would still be missing at this
@@ -157,15 +157,26 @@
     not base_nodejs_installed_version.stdout.startswith('v' + base_nodejs_major_version | string + '.')
   tags: [nodejs, base]
 
+# The NodeSource repo was only just added above, so the index must be refreshed
+# unconditionally here (valid time 0) or apt installs Ubuntu's older nodejs (no npm).
+- name: Refresh the apt package index for the new NodeSource repository
+  ansible.builtin.include_tasks:
+    file: apt_update.yml
+    apply:
+      tags: [nodejs, base]
+  vars:
+    base_apt_cache_valid_time: 0
+  tags: [nodejs, base]
+  when: >-
+    not ansible_check_mode and
+    base_nodejs_enabled
+
 - name: Install Node.js and build tools
   ansible.builtin.apt:
     name:
       - nodejs
       - build-essential
     state: present
-    # No cache_valid_time: the NodeSource repo was only just added above, so the
-    # cache must be refreshed here or apt installs Ubuntu's older nodejs (no npm).
-    update_cache: true
   become: true
   when: >-
     not ansible_check_mode and

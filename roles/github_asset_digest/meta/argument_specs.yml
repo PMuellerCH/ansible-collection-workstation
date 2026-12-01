@@ -1,0 +1,48 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Resolve the sha256 digest GitHub publishes for one release asset and
+      return it as a fact for use as a `get_url` checksum. Internal helper,
+      consumed with `include_role` by the roles of this collection.
+    options:
+      github_asset_digest_repo:
+        type: str
+        required: true
+        description: GitHub repository as `owner/repo`, for example `01mf02/jaq`.
+      github_asset_digest_tag:
+        type: str
+        required: true
+        description: >-
+          Complete release tag including any prefix, for example `v1.2.3` or
+          `xcp-v1.2.3`.
+      github_asset_digest_asset:
+        type: str
+        required: true
+        description: Exact file name of the release asset whose digest is wanted.
+      github_asset_digest_result_var:
+        type: str
+        required: true
+        description: >-
+          Name of the fact that receives the result (`sha256:<hex>`, or an
+          empty string under `--check`).
+      github_asset_digest_token:
+        type: str
+        required: false
+        default: ""
+        no_log: true
+        description: >-
+          Optional GitHub API token, sent as a Bearer header to raise the
+          unauthenticated rate limit. When set, the metadata request is
+          `no_log`.
+      github_asset_digest_retries:
+        type: int
+        required: false
+        default: 3
+        description: >-
+          Retries of the metadata request after a transport or HTTP error.
+      github_asset_digest_delay:
+        type: int
+        required: false
+        default: 15
+        description: Seconds between retries of the metadata request.

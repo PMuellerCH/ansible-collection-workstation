@@ -21,34 +21,6 @@
   when: ai_cli_claude_code_enabled and not ansible_check_mode
   tags: [claude-code, ai_cli]
 
-- name: Check for legacy root-owned global Claude Code install
-  ansible.builtin.stat:
-    path: /usr/lib/node_modules/@anthropic-ai/claude-code
-  register: ai_cli_claude_code_legacy_global_stat
-  when: ai_cli_claude_code_enabled
-  tags: [claude-code, ai_cli]
-
-- name: Remove legacy root-owned global Claude Code install
-  # Older versions of this role installed Claude Code as a root-owned global
-  # npm package (become: true, default npm prefix on a NodeSource install is
-  # /usr). This role now installs it under the invoking user's own npm
-  # prefix instead (see NPM_CONFIG_PREFIX below), so a fresh `claude` on
-  # PATH no longer needs root to self-update — but a machine that already
-  # ran the old version has a stale root-owned copy left on disk. It no
-  # longer wins on PATH (the user prefix's bin dir is prepended ahead of
-  # /usr/bin by terminal_env's .zshrc), but remove it so there isn't a
-  # second, never-updated copy sitting around.
-  community.general.npm:
-    name: "@anthropic-ai/claude-code"
-    global: true
-    state: absent
-  become: true
-  when: >-
-    ai_cli_claude_code_enabled and
-    ai_cli_claude_code_legacy_global_stat.stat.exists and
-    not ansible_check_mode
-  tags: [claude-code, ai_cli]
-
 - name: Create environment.d directory
   # Not assuming base already created this — role independence (this role
   # must be runnable standalone, see README/collection conventions).

@@ -8,6 +8,14 @@
   when: cli_tools_viddy_enabled
   tags: [viddy, cli_tools]
 
+- name: Decide whether viddy needs installing
+  ansible.builtin.set_fact:
+    cli_tools_viddy_needs_install: >-
+      {{ cli_tools_viddy_enabled and
+         (cli_tools_viddy_current_version.rc | default(1) != 0 or
+          cli_tools_viddy_version not in cli_tools_viddy_current_version.stdout | default('')) }}
+  tags: [viddy, cli_tools]
+
 - name: Download viddy archive
   ansible.builtin.get_url:
     url: "{{ _cli_tools_viddy_release_base }}.tar.gz"
@@ -21,10 +29,7 @@
   vars:
     _cli_tools_viddy_release_base: >-
       https://github.com/sachaos/viddy/releases/download/v{{ cli_tools_viddy_version }}/viddy-v{{ cli_tools_viddy_version }}-linux-x86_64
-  when: >-
-    cli_tools_viddy_enabled and
-    (cli_tools_viddy_current_version.rc != 0 or
-     cli_tools_viddy_version not in cli_tools_viddy_current_version.stdout)
+  when: cli_tools_viddy_needs_install
   tags: [viddy, cli_tools]
 
 - name: Install viddy binary to /usr/local/bin
@@ -36,9 +41,5 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_viddy_enabled and
-    (cli_tools_viddy_current_version.rc != 0 or
-     cli_tools_viddy_version not in cli_tools_viddy_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_viddy_needs_install
   tags: [viddy, cli_tools]

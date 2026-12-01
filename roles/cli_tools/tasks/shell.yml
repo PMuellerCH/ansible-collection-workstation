@@ -7,7 +7,7 @@
     mode: "0755"
   become: false
   when: cli_tools_deploy_shell_aliases
-  tags: [bat, btop, htop, eza, fd, ripgrep, zoxide, fzf, emoji_fzf, sd, duf, gping, hexyl, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]
+  tags: [bat, btop, apt_tools, fd, fzf, emoji_fzf, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]
 
 - name: Deploy cli_tools shell aliases
   ansible.builtin.template:
@@ -16,7 +16,7 @@
     mode: "0644"
   become: false
   when: cli_tools_deploy_shell_aliases
-  tags: [bat, btop, htop, eza, fd, ripgrep, zoxide, fzf, emoji_fzf, sd, duf, gping, hexyl, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]
+  tags: [bat, btop, apt_tools, fd, fzf, emoji_fzf, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]
 
 - name: Remove the pre-split modern_cli.zsh snippet
   # Renamed from modern_cli.zsh when the modern_cli role was split. The old file
@@ -26,4 +26,4 @@
     path: "{{ ansible_facts['env']['HOME'] }}/.config/zsh/conf.d/modern_cli.zsh"
     state: absent
   become: false
-  tags: [bat, btop, htop, eza, fd, ripgrep, zoxide, fzf, emoji_fzf, sd, duf, gping, hexyl, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]
+  tags: [bat, btop, apt_tools, fd, fzf, emoji_fzf, procs, dust, viddy, xcp, doggo, jaq, moor, yazi, cli_tools]

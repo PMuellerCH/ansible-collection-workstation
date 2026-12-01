@@ -28,8 +28,7 @@ Installs [Betterbird](https://www.betterbird.eu/) (Thunderbird fork) via Flatpak
 | `betterbird_profile_base` | `~/.var/app/eu.betterbird.Betterbird/.thunderbird` | Flatpak profile base directory |
 | `betterbird_profile_dir` | `{{ betterbird_profile_base }}/profile.default` | Default profile directory |
 | `betterbird_hunspell_de_ch_version` | see `defaults/main.yml` | `hunspell-de-ch` apt package version |
-| `betterbird_dict_de_ch_version` | see `defaults/main.yml` | Swiss German dictionary extension version — no Renovate datasource, update manually |
-| `betterbird_dict_de_ch_url` | see `defaults/main.yml` | Swiss German dictionary extension download URL |
+| `betterbird_dict_de_ch_url` | see `defaults/main.yml` | Swiss German dictionary extension download URL (version 2.1 is encoded in the URL, no Renovate datasource — update manually together with the checksum) |
 | `betterbird_dict_de_ch_checksum` | see `defaults/main.yml` | Swiss German dictionary extension checksum |
 
 ### Other options
@@ -42,7 +41,8 @@ All default to `""` (or `[]` for `betterbird_calendars`) — set from your own i
 | `betterbird_email_full_name` | Display name for the mail identity and signature |
 | `betterbird_email_username` | IMAP/SMTP/CalDAV/CardDAV username |
 | `betterbird_email_mobile` | Mobile number shown in the HTML signature |
-| `betterbird_email_address_line1` / `_line2` | Address lines shown in the HTML signature |
+| `betterbird_email_address_line1` | First address line shown in the HTML signature |
+| `betterbird_email_address_line2` | Second address line shown in the HTML signature |
 | `betterbird_imap_host` | IMAP server hostname |
 | `betterbird_smtp_host` | SMTP server hostname |
 | `betterbird_caldav_base` | CalDAV base URL |
@@ -92,6 +92,17 @@ With an email account and one CalDAV calendar:
 - The Swiss German dictionary XPI is installed to `distribution/extensions/` in the profile base — treated as a
   system extension (auto-enabled, no user prompt).
 - On first launch, Betterbird will prompt for the email and CalDAV/CardDAV account passwords.
+
+## Testing
+
+A Molecule scenario (`molecule/default`, `ubuntu:24.04` container, no systemd) runs the full role and its `verify.yml` checks:
+the Flatpak is registered system-wide (`flatpak info --system eu.betterbird.Betterbird`), `hunspell-de-ch` is installed at the
+pinned version, `profiles.ini`, `user.js` and `prefs.js` are rendered with the test values, and the dictionary XPI exists with
+the pinned checksum. The scenario mounts the host CA bundle so Flatpak can reach Flathub behind a TLS-inspecting proxy.
+
+Not covered by the container test: starting Betterbird (no display or Flatpak sandbox in a container), whether Betterbird
+accepts the generated profile, and the `installs.ini` install-hash handling (that file only exists after Betterbird's first
+launch, so only the no-hash path is exercised).
 
 ## Platforms
 

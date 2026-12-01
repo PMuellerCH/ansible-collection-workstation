@@ -24,6 +24,7 @@ betterbird_hunspell_de_ch_version: "20161207-12"
 
 # Spell check dictionary extension (addons.thunderbird.net — no Renovate datasource available)
 # Check for updates at: https://addons.thunderbird.net/en-US/thunderbird/addon/dictionary-german-swiss/
-betterbird_dict_de_ch_version: "2.1"
+# The URL below is for dictionary version 2.1 (addons.thunderbird.net file id 1021547); when updating,
+# change the URL and the checksum together.
 betterbird_dict_de_ch_url: "https://addons.thunderbird.net/thunderbird/downloads/file/1021547/german_dictionary_switzerland-2.1.xpi"
 betterbird_dict_de_ch_checksum: "sha256:20b62459f5b435130768995b0563bf8450eaf9ae57272b5368344cd1e9ef68e7"

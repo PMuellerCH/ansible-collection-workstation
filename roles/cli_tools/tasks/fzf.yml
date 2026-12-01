@@ -8,6 +8,14 @@
   when: cli_tools_fzf_enabled
   tags: [fzf, cli_tools]
 
+- name: Decide whether fzf needs installing
+  ansible.builtin.set_fact:
+    cli_tools_fzf_needs_install: >-
+      {{ cli_tools_fzf_enabled and
+         (cli_tools_fzf_current_version.rc | default(1) != 0 or
+          cli_tools_fzf_version not in cli_tools_fzf_current_version.stdout | default('')) }}
+  tags: [fzf, cli_tools]
+
 - name: Download fzf archive
   ansible.builtin.get_url:
     url: "https://github.com/junegunn/fzf/releases/download/v{{ cli_tools_fzf_version }}/fzf-{{ cli_tools_fzf_version }}-linux_amd64.tar.gz"
@@ -18,9 +26,7 @@
     # Renovate bumps cli_tools_fzf_version.
     checksum: "sha256:https://github.com/junegunn/fzf/releases/download/v{{ cli_tools_fzf_version }}/fzf_{{ cli_tools_fzf_version }}_checksums.txt"
     mode: "0644"
-  when: >-
-    cli_tools_fzf_enabled and
-    (cli_tools_fzf_current_version.rc != 0 or cli_tools_fzf_version not in cli_tools_fzf_current_version.stdout)
+  when: cli_tools_fzf_needs_install
   tags: [fzf, cli_tools]
 
 - name: Install fzf binary to /usr/local/bin
@@ -32,8 +38,5 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    cli_tools_fzf_enabled and
-    (cli_tools_fzf_current_version.rc != 0 or cli_tools_fzf_version not in cli_tools_fzf_current_version.stdout)
+  when: not ansible_check_mode and cli_tools_fzf_needs_install
   tags: [fzf, cli_tools]

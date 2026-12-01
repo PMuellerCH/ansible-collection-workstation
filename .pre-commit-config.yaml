@@ -25,6 +25,13 @@ repos:
         language: system
         files: ^(roles|meta)/.*\.ya?ml$|^galaxy\.yml$|^requirements(-molecule)?\.yml$
 
+      - id: role-drift
+        name: Role defaults, argument_specs and README agree
+        entry: python3 scripts/check_role_drift.py
+        language: system
+        pass_filenames: false
+        files: ^roles/[^/]+/(defaults/main\.yml|meta/argument_specs\.yml|README\.md)$|^scripts/check_role_drift\.py$
+
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
     hooks:

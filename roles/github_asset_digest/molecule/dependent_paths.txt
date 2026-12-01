@@ -1,0 +1,7 @@
+# Paths outside this role whose change must re-run this role's molecule
+# scenario. One dorny/paths-filter glob per line; read by
+# .github/workflows/molecule.yml. Keep in sync with molecule/default/converge.yml.
+#
+# converge.yml reads the pinned jaq version (and thus a real release asset to
+# resolve) from cli_tools' defaults instead of repeating a version literal.
+roles/cli_tools/defaults/main.yml
