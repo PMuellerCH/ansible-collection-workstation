@@ -13,6 +13,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether floci needs installing
+  ansible.builtin.set_fact:
+    cloud_cli_floci_needs_install: >-
+      {{ cloud_cli_floci_current_version.rc | default(1) != 0 or
+         cloud_cli_floci_version not in cloud_cli_floci_current_version.stdout | default('') }}
+
 - name: Download floci CLI checksums file
   # floci-io/floci-cli's sha256sums.txt lists each entry as a directory-style
   # path (e.g. "./floci-linux-amd64/floci-linux-amd64"), not a flat
@@ -27,16 +33,17 @@
     url: "https://github.com/floci-io/floci-cli/releases/download/{{ cloud_cli_floci_version }}/sha256sums.txt"
     dest: "{{ cloud_cli_stage_tmp.path }}/floci-{{ cloud_cli_floci_version }}-sha256sums.txt"
     mode: "0644"
-  when: >-
-    (cloud_cli_floci_current_version.rc != 0 or cloud_cli_floci_version not in cloud_cli_floci_current_version.stdout)
+  register: cloud_cli_floci_checksums_download
+  until: cloud_cli_floci_checksums_download is succeeded
+  retries: 3
+  delay: 15
+  when: cloud_cli_floci_needs_install
 
 - name: Slurp floci CLI checksums file
   ansible.builtin.slurp:
     src: "{{ cloud_cli_stage_tmp.path }}/floci-{{ cloud_cli_floci_version }}-sha256sums.txt"
   register: cloud_cli_floci_checksums_raw
-  when: >-
-    not ansible_check_mode and
-    (cloud_cli_floci_current_version.rc != 0 or cloud_cli_floci_version not in cloud_cli_floci_current_version.stdout)
+  when: not ansible_check_mode and cloud_cli_floci_needs_install
 
 - name: Install floci CLI binary to /usr/local/bin
   ansible.builtin.get_url:
@@ -50,7 +57,9 @@
         | first
       }}
     mode: "0755"
+  register: cloud_cli_floci_download
+  until: cloud_cli_floci_download is succeeded
+  retries: 3
+  delay: 15
   become: true
-  when: >-
-    not ansible_check_mode and
-    (cloud_cli_floci_current_version.rc != 0 or cloud_cli_floci_version not in cloud_cli_floci_current_version.stdout)
+  when: not ansible_check_mode and cloud_cli_floci_needs_install

@@ -133,6 +133,17 @@ flowchart LR
   upstream's own per-release checksum files (`get_url` matches the entry by file name, so there's no static hash to
   keep in sync when Renovate bumps a version). Downloads are staged in a private per-run
   directory (mode 0700, removed afterwards, also on failure) and verified at download time.
+- **Install guard**: tflint, terraform-docs, tfswitch and floci compute once whether they need installing
+  (`cloud_cli_<tool>_needs_install`, set right after the "installed version" task: the version command failed or the
+  pinned version is not in its output). The AWS CLI, boto3 and session-manager-plugin checks are used once each and
+  stay inline.
+- **Download retries**: release downloads (`get_url`) are retried up to 3 times, 15 s apart, so a transient transport
+  error from GitHub (for example `HTTP Error 618: jwt:expired` on an expired signed asset URL) does not fail the run.
+  The retry is `until: <result> is succeeded`, which cannot tell a transport error from a checksum mismatch: a wrong
+  checksum is also attempted 3 times and then still fails the play (at most about 45 s of added delay); it is never
+  accepted. It covers the tflint, terraform-docs, tfswitch and floci downloads, the HashiCorp key download and the AWS
+  CLI / session-manager-plugin installer and signature downloads (those are GPG-verified afterwards, so a retry cannot
+  mask a bad file).
 - `floci` uses a fetch-and-parse checksum (its `sha256sums.txt` lists directory-style paths `get_url` can't match
   directly).
 - `terraformrc` (which may contain the Terraform Cloud token) is deployed with `no_log: true`; the Vault GitHub token
