@@ -7,6 +7,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether kubectl needs installing
+  ansible.builtin.set_fact:
+    k8s_tools_kubectl_needs_install: >-
+      {{ k8s_tools_kubectl_installed.rc | default(1) != 0 or
+         k8s_tools_kubectl_version not in k8s_tools_kubectl_installed.stdout | default('') }}
+
 - name: Download kubectl binary
   ansible.builtin.get_url:
     url: "{{ k8s_tools_kubectl_url }}"
@@ -15,6 +21,9 @@
     mode: "0755"
     owner: root
     group: root
+  register: k8s_tools_kubectl_download
+  until: k8s_tools_kubectl_download is succeeded
+  retries: 3
+  delay: 15
   become: true
-  when: >-
-    (k8s_tools_kubectl_installed.rc != 0 or k8s_tools_kubectl_version not in k8s_tools_kubectl_installed.stdout)
+  when: k8s_tools_kubectl_needs_install
