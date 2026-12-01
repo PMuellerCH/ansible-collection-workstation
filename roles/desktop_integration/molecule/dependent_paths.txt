@@ -1,0 +1,8 @@
+# Paths outside this role whose change must re-run this role's molecule
+# scenario. One dorny/paths-filter glob per line; read by
+# .github/workflows/molecule.yml. Keep in sync with the include_role calls in
+# tasks/cliphist.yml.
+#
+# That component resolves its download checksum through the
+# github_asset_digest helper role (include_role).
+roles/github_asset_digest/**

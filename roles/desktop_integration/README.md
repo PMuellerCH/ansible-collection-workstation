@@ -144,13 +144,22 @@ session. The `ch()` function needs `fzf` (the `cli_tools` role) and `wl-copy` (t
 - **cliphist** (`sentriz/cliphist`) publishes **only** raw per-platform
   binaries per release (e.g. `v0.7.0-linux-amd64`) — no `checksums.txt`,
   `.sha256`, or any other sidecar. Instead of a hand-pinned static checksum,
-  the binary is verified against GitHub's own per-asset digest: the role
-  fetches the release metadata from the GitHub API for the pinned
+  the binary is verified against GitHub's own per-asset digest: the shared
+  [`github_asset_digest`](../github_asset_digest/README.md) helper role fetches
+  the release metadata from the GitHub API for the pinned
   `desktop_integration_cliphist_version`, reads the asset's `sha256` digest, and
-  feeds it to `get_url`. The checksum is always derived from the pinned
-  version, so a Renovate version bump needs no manual checksum update. If
-  GitHub reports no digest for the asset, the role fails loudly rather than
-  skipping verification.
+  the result is fed to `get_url` (asset name kept in `vars/main.yml`, internal).
+  The checksum is always derived from the pinned version, so a Renovate version
+  bump needs no manual checksum update. If GitHub reports no digest for the
+  asset, the role fails loudly rather than skipping verification. The helper is
+  called with `include_role` (with `apply: tags`), so `--tags cliphist` reaches
+  it; the role therefore needs the `pmuellerch.workstation` collection installed
+  as a whole.
+- **Install guard (cliphist)**: the fact `desktop_integration_cliphist_needs_install`
+  is computed once after the version check (true when cliphist is enabled and
+  `cliphist version` failed or does not print the pinned version). cliphist
+  writes its version to **stderr**, so the guard tests stderr, not stdout. clipse
+  keeps its inline guards: it uses a `checksums.txt` sidecar, not the digest.
 
 ## Soft cross-tool dependencies (documentation only, not hard-gated)
 

@@ -31,7 +31,7 @@
 - name: Install Swiss German spell checker
   ansible.builtin.apt:
     name:
-      - "hunspell-de-ch={{ betterbird_hunspell_de_ch_version }}"
+      - hunspell-de-ch
     state: present
     update_cache: true
     cache_valid_time: 3600

@@ -7,7 +7,8 @@
 # versioned asset, forcing an unpinned installer — OpenCode publishes versioned
 # release tarballs, so it is exact-pinned and checksum-verified here, the same
 # as lazygit/neovim. OpenCode publishes no checksum file, so the archive is
-# verified against GitHub's per-asset sha256 digest (the neovim tier-2 pattern).
+# verified against GitHub's per-asset sha256 digest, resolved by the shared
+# github_asset_digest helper role.
 - name: Get installed opencode version
   ansible.builtin.command: "{{ ai_cli_opencode_bin }} --version"
   register: ai_cli_opencode_current_version
@@ -17,10 +18,18 @@
   when: ai_cli_opencode_enabled
   tags: [opencode, ai_cli]
 
+- name: Decide whether opencode needs installing
+  ansible.builtin.set_fact:
+    ai_cli_opencode_needs_install: >-
+      {{ ai_cli_opencode_enabled and
+         (ai_cli_opencode_current_version.rc | default(1) != 0 or
+          ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout | default('')) }}
+  tags: [opencode, ai_cli]
+
 - name: Ensure the opencode download cache directory exists
-  # The metadata JSON and the release tarball are fetched here as the target
-  # user, so they go under the user's own cache rather than shared /tmp (other
-  # roles stage downloads in a private per-run tempdir; this is a per-user install). A role-
+  # The release tarball is fetched here as the target user, so it goes under
+  # the user's own cache rather than shared /tmp (other roles stage downloads
+  # in a private per-run tempdir; this is a per-user install). A role-
   # owned ~/.cache/opencode subdirectory, not ~/.cache itself: creating it with
   # an explicit mode cannot widen the permissions of the user's shared cache
   # (and satisfies ansible-lint's risky-file-permissions, which requires an
@@ -30,92 +39,24 @@
     state: directory
     mode: "0755"
   become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
-- name: Fetch opencode release metadata for the GitHub asset digest
-  ansible.builtin.get_url:
-    url: "https://api.github.com/repos/anomalyco/opencode/releases/tags/v{{ ai_cli_opencode_version }}"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.cache/opencode/opencode-{{ ai_cli_opencode_version }}_release.json"
-    force: true
-    headers: >-
-      {{ {'Accept': 'application/vnd.github+json'}
-         | combine({'Authorization': 'Bearer ' + ai_cli_opencode_github_api_token}
-                   if ai_cli_opencode_github_api_token else {}) }}
-    mode: "0644"
-  # Suppress output only when a token is in use, so the Bearer header cannot
-  # leak into invocation.module_args under -v or on failure — identical posture
-  # to the neovim digest fetch above. Unauthenticated runs keep full logging.
-  no_log: "{{ ai_cli_opencode_github_api_token | length > 0 }}"
-  register: ai_cli_opencode_release_fetch
-  until: ai_cli_opencode_release_fetch is succeeded
-  # GitHub answers 403 when the unauthenticated per-IP rate limit is hit and
-  # transient 5xx now and then; a few spaced retries ride out the short ones.
-  retries: 3
-  delay: 15
-  become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
-  tags: [opencode, ai_cli]
-
-- name: Read opencode release metadata
-  ansible.builtin.slurp:
-    path: "{{ ansible_facts['env']['HOME'] }}/.cache/opencode/opencode-{{ ai_cli_opencode_version }}_release.json"
-  register: ai_cli_opencode_release_raw
-  become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
-  tags: [opencode, ai_cli]
-
-- name: Resolve opencode archive checksum from the release metadata
-  ansible.builtin.set_fact:
-    ai_cli_opencode_checksum: >-
-      {{ (ai_cli_opencode_release_raw.content | b64decode | from_json).assets
-         | selectattr('name', 'equalto', ai_cli_opencode_asset)
-         | map(attribute='digest') | select('string') | first | default('') }}
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
-  tags: [opencode, ai_cli]
-
-- name: Assert GitHub published a sha256 digest for the opencode archive
-  ansible.builtin.assert:
-    that: ai_cli_opencode_checksum.startswith('sha256:')
-    fail_msg: >-
-      GitHub published no sha256 digest for {{ ai_cli_opencode_asset }}
-      ({{ ai_cli_opencode_version }}); cannot verify the download.
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
-  tags: [opencode, ai_cli]
-
-- name: Remove the opencode release metadata file
-  # The digest has been read into a fact; the metadata JSON is no longer
-  # needed, so it is not left behind in the user's cache — the same
-  # clean-up-after-use posture as the kiro-cli install script removal above.
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.cache/opencode/opencode-{{ ai_cli_opencode_version }}_release.json"
-    state: absent
-  become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+- name: Resolve opencode archive checksum from the GitHub asset digest
+  # The helper only reads the release metadata over the API (no privileges, no
+  # files), so apply: become: false keeps it in this per-user, non-root context.
+  ansible.builtin.include_role:
+    name: pmuellerch.workstation.github_asset_digest
+    apply:
+      become: false
+      tags: [opencode, ai_cli]
+  vars:
+    github_asset_digest_repo: anomalyco/opencode
+    github_asset_digest_tag: "v{{ ai_cli_opencode_version }}"
+    github_asset_digest_asset: "{{ ai_cli_opencode_asset }}"
+    github_asset_digest_token: "{{ ai_cli_opencode_github_api_token }}"
+    github_asset_digest_result_var: ai_cli_opencode_checksum
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
 - name: Download opencode archive
@@ -125,11 +66,7 @@
     checksum: "{{ ai_cli_opencode_checksum }}"
     mode: "0644"
   become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
 - name: Ensure ~/.local/bin exists (opencode)
@@ -138,11 +75,7 @@
     state: directory
     mode: "0755"
   become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
 - name: Install opencode binary to ~/.local/bin
@@ -158,27 +91,18 @@
     remote_src: true
     mode: "0755"
   become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
 - name: Remove the opencode release tarball
   # The binary has been extracted; the tarball is no longer needed and would
-  # otherwise accumulate in ~/.cache across version bumps. Removed to match the
-  # metadata clean-up above (and unlike /tmp, ~/.cache survives reboots, so a
-  # leftover would persist indefinitely).
+  # otherwise accumulate in ~/.cache across version bumps (and unlike /tmp,
+  # ~/.cache survives reboots, so a leftover would persist indefinitely).
   ansible.builtin.file:
     path: "{{ ansible_facts['env']['HOME'] }}/.cache/opencode/opencode-{{ ai_cli_opencode_version }}.tar.gz"
     state: absent
   become: false
-  when: >-
-    not ansible_check_mode and
-    ai_cli_opencode_enabled and
-    (ai_cli_opencode_current_version.rc != 0 or
-     ai_cli_opencode_version not in ai_cli_opencode_current_version.stdout)
+  when: not ansible_check_mode and ai_cli_opencode_needs_install
   tags: [opencode, ai_cli]
 
 - name: Create opencode config directory

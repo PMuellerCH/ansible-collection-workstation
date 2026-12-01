@@ -27,7 +27,6 @@ Installs [Betterbird](https://www.betterbird.eu/) (Thunderbird fork) via Flatpak
 | `betterbird_smtp_port` | `465` | SMTP port (SSL) |
 | `betterbird_profile_base` | `~/.var/app/eu.betterbird.Betterbird/.thunderbird` | Flatpak profile base directory |
 | `betterbird_profile_dir` | `{{ betterbird_profile_base }}/profile.default` | Default profile directory |
-| `betterbird_hunspell_de_ch_version` | see `defaults/main.yml` | `hunspell-de-ch` apt package version |
 | `betterbird_dict_de_ch_url` | see `defaults/main.yml` | Swiss German dictionary extension download URL (version 2.1 is encoded in the URL, no Renovate datasource — update manually together with the checksum) |
 | `betterbird_dict_de_ch_checksum` | see `defaults/main.yml` | Swiss German dictionary extension checksum |
 
@@ -91,6 +90,11 @@ With an email account and one CalDAV calendar:
 - `user.js` (idempotent preferences) is always deployed and takes effect on the next Betterbird start.
 - The Swiss German dictionary XPI is installed to `distribution/extensions/` in the profile base — treated as a
   system extension (auto-enabled, no user prompt).
+- `hunspell-de-ch` is installed unpinned from the Ubuntu archive, like every other apt package in this collection
+  (see the root README, "apt package versions are unpinned"). It used to be pinned with a `datasource=deb`
+  Renovate comment, which made Renovate report `Failed to look up deb package hunspell-de-ch: no-result` on the
+  Dependency Dashboard. The pin could not add value: the package is only in `noble/main` at `20161207-12`, has never
+  been patched, and apt pins on other packages rotted out of the archive.
 - On first launch, Betterbird will prompt for the email and CalDAV/CardDAV account passwords.
 
 ## Testing

@@ -53,7 +53,7 @@
       ansible.builtin.assert:
         that:
           - betterbird_flatpak_check.rc == 0
-          - betterbird_hunspell_check.stdout == betterbird_role_defaults.betterbird_hunspell_de_ch_version
+          - betterbird_hunspell_check.stdout | length > 0
           - "'Path=profile.default' in (betterbird_profiles_ini.content | b64decode)"
           - "'jane@example.com' in (betterbird_user_js.content | b64decode)"
           - "'imap.example.com' in (betterbird_user_js.content | b64decode)"

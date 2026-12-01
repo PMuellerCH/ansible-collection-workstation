@@ -14,6 +14,11 @@
   when: ai_cli_kiro_enabled
   tags: [kiro, ai_cli]
 
+- name: Decide whether kiro-cli needs installing
+  ansible.builtin.set_fact:
+    ai_cli_kiro_needs_install: "{{ ai_cli_kiro_enabled and not (ai_cli_kiro_stat.stat.exists | default(false)) }}"
+  tags: [kiro, ai_cli]
+
 - name: Download the official kiro-cli install script
   # Unpinned remote source by necessity (see defaults/main.yml and README):
   # upstream ships no versioned asset to pin and checksum. Fetched to a file
@@ -29,7 +34,7 @@
   when:
     - ai_cli_kiro_enabled
     - not ansible_check_mode
-    - not ai_cli_kiro_stat.stat.exists
+    - ai_cli_kiro_needs_install
   tags: [kiro, ai_cli]
 
 - name: Install kiro-cli via the official script
@@ -46,7 +51,7 @@
   when:
     - ai_cli_kiro_enabled
     - not ansible_check_mode
-    - not ai_cli_kiro_stat.stat.exists
+    - ai_cli_kiro_needs_install
   tags: [kiro, ai_cli]
 
 - name: Remove the downloaded kiro-cli install script
@@ -57,7 +62,7 @@
   when:
     - ai_cli_kiro_enabled
     - not ansible_check_mode
-    - not ai_cli_kiro_stat.stat.exists
+    - ai_cli_kiro_needs_install
   tags: [kiro, ai_cli]
 
 - name: Re-detect kiro-cli after install

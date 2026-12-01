@@ -1,0 +1,4 @@
+---
+# Release asset name used for the GitHub per-asset digest lookup (github_asset_digest
+# role) and the download URL. Internal, not for overriding.
+_editor_neovim_asset: "nvim-linux-x86_64.tar.gz"

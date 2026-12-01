@@ -64,10 +64,6 @@ argument_specs:
         type: str
         required: false
         description: CardDAV address book display name, see defaults/main.yml
-      betterbird_hunspell_de_ch_version:
-        type: str
-        required: false
-        description: hunspell-de-ch apt package version, see defaults/main.yml
       betterbird_dict_de_ch_url:
         type: str
         required: false
