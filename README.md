@@ -370,6 +370,12 @@ Details and limits:
   that role's scenario. Examples: `ai_cli` depends on `base`'s nodejs component, `cloud_cli` on `ansible_dev`. Keep
   the file in sync with `prepare.yml`/`converge.yml`.
 - A PR that changes no role skips the Molecule job (a skipped check counts as passing).
+- The `role-drift` pre-commit hook (`scripts/check_role_drift.py`, runs whenever a role's `defaults/main.yml`,
+  `meta/argument_specs.yml` or `README.md` changes) fails when, for any role, the variables in `defaults/main.yml`, the
+  options in `meta/argument_specs.yml` and the first column of the README variable tables disagree, or when a spec
+  `default:` differs from the value in `defaults/main.yml`. Spec options without a `defaults/main.yml` key must be
+  `required: true` (e.g. `base_hostname`); a spec option may omit `default:` (version pins do). Fix the drift in the role
+  rather than editing the script. Run it locally with `pre-commit run role-drift --all-files`.
 - Troubleshooting: if `lint-changed` fails but a local run passes, run
   `pre-commit run --from-ref origin/main --to-ref HEAD` after `git fetch origin main`
   to reproduce exactly what CI sees.
@@ -378,11 +384,17 @@ Renovate is self-contained in this repo's `renovate.json` — it no longer exten
 preset. It extends `config:recommended` and `:enablePreCommit`, defines its own
 `pip_requirements` manager (covering root and `.github/` requirements files), pins
 `ansible-core` to the 2.21.x line (2.22+ needs Python 3.13, but the target Ubuntu 24.04
-ships Python 3.12) while still skipping the broken 2.21.0, and carries four custom regex
+ships Python 3.12) while still skipping the broken 2.21.0, and carries five custom regex
 managers for
 version strings the recommended config does not see: role `defaults/main.yml` (version strings, and commit SHAs of
 release-less git repositories via the `git-refs` datasource, e.g. the LazyVim starter), the root
-`requirements.yml` / `requirements-molecule.yml`, and per-role `files/requirements.yml`.
+`requirements.yml` / `requirements-molecule.yml`, per-role `files/requirements.yml`, and the Molecule container
+images in `roles/*/molecule/*/molecule.yml`.
+
+Molecule images are pinned as `image: <name>:<tag>@sha256:<digest>` (`geerlingguy/docker-ubuntu2404-ansible` publishes only
+a `latest` tag, so it is pinned by digest on that tag; `ubuntu:24.04` keeps the 24.04 tag plus digest). The regex manager
+(`docker` datasource) refreshes the digest, and digest updates automerge like the other pins. A package rule restricts the
+`ubuntu` image to `24.04`: moving to a newer Ubuntu release is a deliberate platform decision, not an automatic bump.
 
 Automerge is driven entirely by `renovate.json`, not by a shared approval workflow. The
 config sets `platformAutomerge: false` and a package rule that marks minor, patch, pin and

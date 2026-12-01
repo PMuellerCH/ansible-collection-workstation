@@ -1,0 +1,22 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+
+  vars:
+    prepare_http_proxy: "{{ lookup('env', 'http_proxy') or lookup('env', 'HTTP_PROXY') }}"
+
+  tasks:
+    - name: Bootstrap Python, sudo and CA certificates
+      ansible.builtin.raw: >-
+        export http_proxy="{{ prepare_http_proxy }}" https_proxy="{{ prepare_http_proxy }}";
+        apt-get update && apt-get install -y python3 sudo ca-certificates
+      changed_when: true
+
+    # Flatpak (libcurl) must trust the CA bundle of a TLS-inspecting proxy to reach Flathub.
+    # The host bundle is mounted at /tmp/host-ca-bundle.crt (see molecule.yml) and copied over
+    # the container's bundle only after ca-certificates is installed, so dpkg can still
+    # manage that package. On hosts without such a proxy the host bundle is the normal system one.
+    - name: Trust the host CA bundle
+      ansible.builtin.raw: cp /tmp/host-ca-bundle.crt /etc/ssl/certs/ca-certificates.crt
+      changed_when: true

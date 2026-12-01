@@ -1,0 +1,35 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: true
+  # sudo (become) resets the environment by default, stripping any proxy vars set on
+  # the container itself. Setting them here applies them to the module's exec
+  # environment directly, after become.
+  environment:
+    http_proxy: "{{ lookup('env', 'http_proxy') or lookup('env', 'HTTP_PROXY') }}"
+    https_proxy: "{{ lookup('env', 'https_proxy') or lookup('env', 'HTTPS_PROXY') }}"
+    no_proxy: "{{ lookup('env', 'no_proxy') or lookup('env', 'NO_PROXY') }}"
+
+  tasks:
+    - name: Include pmuellerch.workstation.betterbird
+      ansible.builtin.include_role:
+        name: pmuellerch.workstation.betterbird
+      vars:
+        betterbird_email_address: "jane@example.com"
+        betterbird_email_full_name: "Jane Doe"
+        betterbird_email_username: "jane"
+        betterbird_email_mobile: "+41 00 000 00 00"
+        betterbird_email_address_line1: "Example Street 1"
+        betterbird_email_address_line2: "8000 Example"
+        betterbird_imap_host: "imap.example.com"
+        betterbird_smtp_host: "smtp.example.com"
+        betterbird_caldav_base: "https://nas.example.com:5001/caldav.php/"
+        betterbird_caldav_principal: "jane%40example.com"
+        betterbird_calendars:
+          - uuid: "e2b297db-cf17-412d-99b3-117d2485e1d8"
+            name: "Personal"
+            slug: "personal"
+            color: "#3182bd"
+            main: true
+        betterbird_carddav_url: "https://nas.example.com:5001/carddav.php/jane/"
+        betterbird_carddav_name: "Contacts"
