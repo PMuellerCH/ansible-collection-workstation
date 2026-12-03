@@ -75,7 +75,7 @@
          not (ai_cli_claude_code_link_stat.stat.lnk_source | default('') is search('/claude/versions/' ~ (ai_cli_claude_code_version | regex_escape) ~ '(/|$)')) }}
   tags: [claude-code, ai_cli]
 
-- name: Install Claude Code CLI globally via npm
+- name: Install Claude Code CLI via npm into the user prefix (~/.local)
   # NPM_CONFIG_PREFIX here too, not just via the environment.d file above:
   # environment.d only takes effect for new systemd user sessions started
   # after this file is deployed, not for this ansible-playbook run itself
@@ -90,6 +90,11 @@
     NPM_CONFIG_PREFIX: "{{ ansible_facts['env']['HOME'] }}/.local"
   become: false
   register: ai_cli_claude_code_npm
+  # The npm registry intermittently answers 5xx (e.g. E504 Gateway Timeout);
+  # retry before failing the run.
+  retries: 3
+  delay: 10
+  until: ai_cli_claude_code_npm is succeeded
   # Skip when the native installer already put the pinned version in place.
   # Tolerate only the postinstall/bin-link EEXIST self-conflict; the version
   # is verified right after, so a genuine failure still fails the run.
