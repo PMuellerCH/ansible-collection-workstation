@@ -12,6 +12,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether ncspot needs installing
+  ansible.builtin.set_fact:
+    media_ncspot_needs_install: >-
+      {{ (media_ncspot_current_version.rc | default(1) != 0 or
+          media_ncspot_version not in media_ncspot_current_version.stdout | default('')) }}
+
 - name: Download ncspot
   ansible.builtin.get_url:
     url: "{{ media_ncspot_download_base }}/ncspot-v{{ media_ncspot_version }}-linux-x86_64.tar.gz"
@@ -20,7 +26,7 @@
     # source URL's basename, so there is no static checksum to keep in sync when Renovate bumps the version.
     checksum: "sha256:{{ media_ncspot_download_base }}/ncspot-v{{ media_ncspot_version }}-linux-x86_64.sha256"
     mode: "0644"
-  when: media_ncspot_current_version.rc != 0 or media_ncspot_version not in media_ncspot_current_version.stdout
+  when: media_ncspot_needs_install
 
 - name: Install ncspot binary
   ansible.builtin.unarchive:
@@ -31,7 +37,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: not ansible_check_mode and (media_ncspot_current_version.rc != 0 or media_ncspot_version not in media_ncspot_current_version.stdout)
+  when: not ansible_check_mode and media_ncspot_needs_install
 
 - name: Create ncspot config directory
   ansible.builtin.file:

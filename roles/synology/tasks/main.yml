@@ -30,6 +30,12 @@
       changed_when: false
       failed_when: false
 
+    - name: Decide whether Synology Drive needs installing
+      ansible.builtin.set_fact:
+        synology_drive_needs_install: >-
+          {{ synology_drive_current_version.rc | default(1) != 0 or
+             synology_drive_version.split('-')[1] not in synology_drive_current_version.stdout | default('') }}
+
     - name: Download Synology Drive Client .deb
       ansible.builtin.get_url:
         url: "https://global.synologydownload.com/download/Utility/SynologyDriveClient/\
@@ -37,15 +43,13 @@
           synology-drive-client-{{ synology_drive_version.split('-')[1] }}.x86_64.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-drive-client-{{ synology_drive_version }}.deb"
         mode: "0644"
-      when: synology_drive_current_version.rc != 0 or synology_drive_version.split('-')[1] not in synology_drive_current_version.stdout
+      when: synology_drive_needs_install
 
     - name: Install Synology Drive Client
       ansible.builtin.apt:
         deb: "{{ synology_dl_tmp.path }}/synology-drive-client-{{ synology_drive_version }}.deb"
       become: true
-      when: >-
-        not ansible_check_mode and
-        (synology_drive_current_version.rc != 0 or synology_drive_version.split('-')[1] not in synology_drive_current_version.stdout)
+      when: not ansible_check_mode and synology_drive_needs_install
 
     # --- Synology Drive — sync folders and pre-seeded config ---
 
@@ -97,6 +101,12 @@
       changed_when: false
       failed_when: false
 
+    - name: Decide whether Synology Chat needs installing
+      ansible.builtin.set_fact:
+        synology_chat_needs_install: >-
+          {{ synology_chat_current_version.rc | default(1) != 0 or
+             synology_chat_version.split('-')[0] not in synology_chat_current_version.stdout | default('') }}
+
     - name: Download Synology Chat Client .deb
       ansible.builtin.get_url:
         url: "https://global.synologydownload.com/download/Utility/ChatClient/\
@@ -104,15 +114,13 @@
           Synology%20Chat%20Client-{{ synology_chat_version }}.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-chat-client-{{ synology_chat_version }}.deb"
         mode: "0644"
-      when: synology_chat_current_version.rc != 0 or synology_chat_version.split('-')[0] not in synology_chat_current_version.stdout
+      when: synology_chat_needs_install
 
     - name: Install Synology Chat Client
       ansible.builtin.apt:
         deb: "{{ synology_dl_tmp.path }}/synology-chat-client-{{ synology_chat_version }}.deb"
       become: true
-      when: >-
-        not ansible_check_mode and
-        (synology_chat_current_version.rc != 0 or synology_chat_version.split('-')[0] not in synology_chat_current_version.stdout)
+      when: not ansible_check_mode and synology_chat_needs_install
 
     # --- Synology Note Station Client ---
 
@@ -122,6 +130,12 @@
       changed_when: false
       failed_when: false
 
+    - name: Decide whether Synology Note Station needs installing
+      ansible.builtin.set_fact:
+        synology_note_station_needs_install: >-
+          {{ synology_note_station_current_version.rc | default(1) != 0 or
+             synology_note_station_version not in synology_note_station_current_version.stdout | default('') }}
+
     - name: Download Synology Note Station Client .deb
       ansible.builtin.get_url:
         url: "https://global.synologydownload.com/download/Utility/NoteStationClient/\
@@ -129,15 +143,13 @@
           synology-note-station-client-{{ synology_note_station_version }}-linux-x64.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-note-station-client-{{ synology_note_station_version }}.deb"
         mode: "0644"
-      when: synology_note_station_current_version.rc != 0 or synology_note_station_version not in synology_note_station_current_version.stdout
+      when: synology_note_station_needs_install
 
     - name: Install Synology Note Station Client
       ansible.builtin.apt:
         deb: "{{ synology_dl_tmp.path }}/synology-note-station-client-{{ synology_note_station_version }}.deb"
       become: true
-      when: >-
-        not ansible_check_mode and
-        (synology_note_station_current_version.rc != 0 or synology_note_station_version not in synology_note_station_current_version.stdout)
+      when: not ansible_check_mode and synology_note_station_needs_install
   rescue:
     - name: Report the failed synology task
       ansible.builtin.fail:

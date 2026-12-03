@@ -70,6 +70,13 @@ With a pre-seeded Drive connection:
   connection metadata (server name, port, username, SSL fingerprint, sync-task folder mappings) is pre-seeded.
 - After first launch, Synology Drive will prompt for the account password.
 
+### Install guard
+
+Each client (Drive, Chat, Note Station) computes once, right after its "installed version" task, a fact
+`synology_<drive|chat|note_station>_needs_install` (true when the version command failed or does not print the pinned
+version). The later download and install steps use it in `when:`. Under `--check` the version command is skipped, so
+the fact is true and the check-mode guards on the individual steps decide what runs.
+
 ## Platforms
 
 | OS | Tested |

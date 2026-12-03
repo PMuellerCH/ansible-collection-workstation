@@ -98,6 +98,13 @@ integration rather than generic git configuration, so it lives in `delta.yml` ne
 
 The `base_git_*` variables were renamed to `git_*` (`base_git_user_name` → `git_user_name`, and so on). There are no aliases.
 
+### Install guard
+
+lazygit computes once, right after its "installed version" task, a fact `git_lazygit_needs_install` (true when lazygit
+is enabled and the version command failed or does not print the pinned version). The later download and install steps
+use it in `when:`. Under `--check` the version command is skipped, so the fact is true and the check-mode guards on the
+individual steps decide what runs.
+
 ### Download staging
 
 Release archives are staged in a private per-run directory (`ansible.builtin.tempfile`, mode 0700, created in the role's

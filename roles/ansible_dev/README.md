@@ -103,6 +103,13 @@ pipx-based task downstream of it (the `ansible-core` install and every inject) i
 - The Docker apt repository, packages and group membership are skipped under `--check` (the `docker` group is created
   by docker-ce's postinst, which never ran).
 
+### Install guard
+
+Each download (act) computes once, right after its "installed version" task, a fact
+`ansible_dev_act_needs_install` (true when the version command failed or does not print the pinned
+version). The later download and install steps use it in `when:`. Under `--check` the version command is skipped, so
+the fact is true and the check-mode guards on the individual steps decide what runs.
+
 ## Testing
 
 ```bash
