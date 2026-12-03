@@ -92,7 +92,7 @@ role's molecule scenario.
 ## Claude Code
 
 Installs the [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI
-globally via npm. Node.js itself comes from the `base` role (see [Node.js](#nodejs)).
+via npm into the user prefix (`~/.local`, no root). Node.js itself comes from the `base` role (see [Node.js](#nodejs)).
 
 **Requires a [Claude Pro (or higher) subscription](https://claude.com/pricing)
 and running `claude login` interactively after install** — this role only
@@ -118,12 +118,6 @@ colliding with `cloud_cli` over `vault.zsh`. The `claude` binary ends up in
 update` / auto-update) without root, and a re-run of this role doesn't need
 root for the CLI itself either (the Node.js/npm install, done by `base`, does).
 
-If a machine already has the old root-owned global install from a previous
-version of this role, it's detected (`stat
-/usr/lib/node_modules/@anthropic-ai/claude-code`) and removed with a
-one-time `become: true` cleanup task, so there isn't a second, never-updated
-copy left on disk.
-
 Some `@anthropic-ai/claude-code` versions run a `postinstall` that installs the
 native self-updating binary under `~/.local/share/claude/versions/<version>/`
 and links `~/.local/bin/claude` to it while npm is still installing; npm's own
@@ -133,6 +127,10 @@ already links into `versions/<pinned version>`, tolerates an `EEXIST` from the
 npm task, and always finishes with a `claude --version` check that asserts the
 installed version is at least `ai_cli_claude_code_version` (`>=`, so a
 self-update past the pin does not fail the role).
+
+The npm task is retried up to 3 times, 10 s apart, on any failure other than the
+tolerated `EEXIST`. In practice this covers transient registry errors such as
+`E504`; a permanent failure fails the role about 30 s later.
 
 ### Node.js
 
