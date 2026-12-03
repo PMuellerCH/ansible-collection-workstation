@@ -52,7 +52,8 @@
         that:
           - "'ansible' in _ai_cli_claude_code_global.mcpServers"
           - "'awslabs.aws-documentation' in _ai_cli_claude_code_global.mcpServers"
-          - "'awslabs.core' in _ai_cli_claude_code_global.mcpServers"
+          - "'aws-mcp' in _ai_cli_claude_code_global.mcpServers"
+          - "'awslabs.core' not in _ai_cli_claude_code_global.mcpServers"
           - "'terraform' in _ai_cli_claude_code_global.mcpServers"
           - "'github' in _ai_cli_claude_code_global.mcpServers"
           - "'renovate' in _ai_cli_claude_code_global.mcpServers"
@@ -66,14 +67,17 @@
         that:
           - "('@ansible/ansible-mcp-server@' ~ ai_cli_mcp_ansible_version) in _ai_cli_mcp['ansible'].args"
           - "('awslabs.aws-documentation-mcp-server@' ~ ai_cli_mcp_aws_documentation_version) in _ai_cli_mcp['awslabs.aws-documentation'].args"
-          - "('awslabs.core-mcp-server@' ~ ai_cli_mcp_aws_core_version) in _ai_cli_mcp['awslabs.core'].args"
+          - "('mcp-proxy-for-aws-cli@' ~ ai_cli_mcp_aws_proxy_version) in _ai_cli_mcp['aws-mcp'].args"
+          - "ai_cli_mcp_aws_endpoint in _ai_cli_mcp['aws-mcp'].args"
+          - "(_ai_cli_mcp['aws-mcp'].args | join(' ')) is search('--profile ' ~ ai_cli_claude_code_aws_profile ~ ' ')"
+          - "('AWS_REGION=' ~ ai_cli_claude_code_aws_region) in _ai_cli_mcp['aws-mcp'].args"
           - "('terraform-mcp-server@' ~ ai_cli_mcp_terraform_version) in _ai_cli_mcp['terraform'].args"
           - "_ai_cli_mcp['github'].command == ai_cli_mcp_github_bin"
           - "('renovate-mcp@' ~ ai_cli_mcp_renovate_version) in _ai_cli_mcp['renovate'].args"
-          # Only role-managed servers: the seeded `aws-mcp` (prepare.yml) is
+          # Only role-managed servers: the seeded `manual-mcp` (prepare.yml) is
           # deliberately external, keeps its own `@latest`, and must survive.
           - >-
-            _ai_cli_mcp | dict2items | rejectattr('key', 'equalto', 'aws-mcp')
+            _ai_cli_mcp | dict2items | rejectattr('key', 'equalto', 'manual-mcp')
             | map(attribute='value.args') | flatten | select('search', '@latest$') | list | length == 0
 
 
@@ -94,8 +98,8 @@
         _ai_cli_claude_code_global: "{{ _ai_cli_claude_code_global_raw.content | b64decode | from_json }}"
       ansible.builtin.assert:
         that:
-          - "'aws-mcp' in _ai_cli_claude_code_global.mcpServers"
-          - _ai_cli_claude_code_global.mcpServers['aws-mcp'].command == 'uvx'
+          - "'manual-mcp' in _ai_cli_claude_code_global.mcpServers"
+          - _ai_cli_claude_code_global.mcpServers['manual-mcp'].command == 'uvx'
 
 
     # kiro-cli

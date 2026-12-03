@@ -221,14 +221,20 @@
         env:
           FASTMCP_LOG_LEVEL: ERROR
           UV_SYSTEM_CERTS: "true"
-      awslabs.core:
+      # Managed AWS MCP Server via the SigV4 proxy (successor of the AWS API MCP
+      # and awslabs.core servers). Tools show up as aws___call_aws, aws___run_script,
+      # aws___search_documentation, ... Credentials come from the local AWS profile.
+      aws-mcp:
         type: stdio
         command: uvx
-        args: ["awslabs.core-mcp-server@{{ ai_cli_mcp_aws_core_version }}"]
+        args:
+          - "mcp-proxy-for-aws-cli@{{ ai_cli_mcp_aws_proxy_version }}"
+          - "{{ ai_cli_mcp_aws_endpoint }}"
+          - "--profile"
+          - "{{ ai_cli_claude_code_aws_profile }}"
+          - "--metadata"
+          - "AWS_REGION={{ ai_cli_claude_code_aws_region }}"
         env:
-          AWS_PROFILE: "{{ ai_cli_claude_code_aws_profile }}"
-          AWS_REGION: "{{ ai_cli_claude_code_aws_region }}"
-          FASTMCP_LOG_LEVEL: ERROR
           UV_SYSTEM_CERTS: "true"
       terraform:
         type: stdio
@@ -252,9 +258,12 @@
     # being silently wiped. Role-managed keys above still win on conflict
     # (combine() defaults to the second/right-hand dict), so this role
     # remains authoritative for its own servers' config.
+    # Legacy entries this role used to manage (awslabs.core, replaced by
+    # aws-mcp) are dropped so the old and new AWS server never run together.
     _ai_cli_claude_code_merged_mcp_servers: >-
       {{ (_ai_cli_claude_code_current_global.mcpServers | default({}))
-         | combine(_ai_cli_claude_code_desired_mcp_servers) }}
+         | combine(_ai_cli_claude_code_desired_mcp_servers)
+         | dict2items | rejectattr('key', 'in', ['awslabs.core']) | items2dict }}
   ansible.builtin.copy:
     content: "{{ _ai_cli_claude_code_current_global | combine({'mcpServers': _ai_cli_claude_code_merged_mcp_servers}) | to_nice_json }}\n"
     dest: "{{ ansible_facts['env']['HOME'] }}/.claude.json"
