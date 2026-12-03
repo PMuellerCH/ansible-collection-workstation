@@ -38,6 +38,13 @@ argument_specs:
         description: Whether to force-install the uBlock Origin extension through the managed browser policies (Firefox, LibreWolf, Brave).
         required: false
         type: bool
+      desktop_apps_browser_ca_certificates:
+        default: []
+        description: Absolute paths of extra CA certificates that Firefox and LibreWolf must trust (installed via the Mozilla Certificates.Install policy).
+          Required behind a TLS-inspecting proxy so LibreWolf can download the force-installed extensions. The files must already exist on the host.
+        elements: str
+        required: false
+        type: list
       desktop_apps_slack_enabled:
         default: true
         description: Whether to install Slack (also gates the Flatpak/Flathub bootstrap).

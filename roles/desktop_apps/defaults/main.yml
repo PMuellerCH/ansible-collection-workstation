@@ -16,6 +16,13 @@ desktop_apps_bitwarden_extension_enabled: true
 # Force-install the uBlock Origin browser extension in every managed browser.
 desktop_apps_ublock_origin_enabled: true
 
+# Absolute paths of extra CA certificates (PEM/DER) that Firefox/LibreWolf must
+# trust, installed via the `Certificates.Install` policy. Needed behind a
+# TLS-inspecting proxy: LibreWolf ignores the OS trust store (and does not
+# auto-enable enterprise roots), so without the proxy CA it cannot download
+# the force-installed extensions from addons.mozilla.org. Default empty.
+desktop_apps_browser_ca_certificates: []
+
 desktop_apps_slack_enabled: true
 desktop_apps_teams_enabled: true
 
