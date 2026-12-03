@@ -17,7 +17,7 @@ git_deploy_shell_aliases: true
 git_lazygit_enabled: true
 
 # renovate: datasource=github-releases depName=jesseduffield/lazygit extractVersion=^v(?<version>.*)$
-git_lazygit_version: "0.66.3"
+git_lazygit_version: "0.67.0"
 git_lazygit_download_base: "https://github.com/jesseduffield/lazygit/releases/download/v{{ git_lazygit_version }}"
 git_delta_enabled: true
 
