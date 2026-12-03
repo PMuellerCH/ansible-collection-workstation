@@ -71,6 +71,16 @@
   # noqa: command-instead-of-module - ansible.builtin.git cannot query the current commit; no module alternative exists
   tags: [tmux, terminal_env]
 
+- name: Decide whether the Catppuccin tmux plugin needs (re)cloning
+  # Install when either commit lookup failed or HEAD is not the pinned tag's commit.
+  ansible.builtin.set_fact:
+    terminal_env_tmux_catppuccin_needs_install: >-
+      {{ terminal_env_tmux_catppuccin_pinned_commit.rc | default(1) != 0 or
+         terminal_env_tmux_catppuccin_head_commit.rc | default(1) != 0 or
+         terminal_env_tmux_catppuccin_pinned_commit.stdout | default('') | trim
+         != terminal_env_tmux_catppuccin_head_commit.stdout | default('') | trim }}
+  tags: [tmux, terminal_env]
+
 - name: Remove Catppuccin tmux plugin clone to allow re-clone at the pinned version
   # See the zsh removal task (zsh.yml) for why this is
   # needed instead of relying on update: true against a shallow clone.
@@ -78,11 +88,7 @@
     path: "{{ ansible_facts['env']['HOME'] }}/.config/tmux/plugins/catppuccin/tmux"
     state: absent
   become: false
-  when: >-
-    terminal_env_tmux_catppuccin_pinned_commit.rc != 0 or
-    terminal_env_tmux_catppuccin_head_commit.rc != 0 or
-    terminal_env_tmux_catppuccin_pinned_commit.stdout | trim
-    != terminal_env_tmux_catppuccin_head_commit.stdout | trim
+  when: terminal_env_tmux_catppuccin_needs_install
   tags: [tmux, terminal_env]
 
 - name: Clone Catppuccin tmux plugin (manual install — recommended over TPM due to name conflicts)
@@ -93,11 +99,7 @@
     depth: 1
     update: false
   become: false
-  when: >-
-    terminal_env_tmux_catppuccin_pinned_commit.rc != 0 or
-    terminal_env_tmux_catppuccin_head_commit.rc != 0 or
-    terminal_env_tmux_catppuccin_pinned_commit.stdout | trim
-    != terminal_env_tmux_catppuccin_head_commit.stdout | trim
+  when: terminal_env_tmux_catppuccin_needs_install
   tags: [tmux, terminal_env]
 
 - name: Copy tmux.conf

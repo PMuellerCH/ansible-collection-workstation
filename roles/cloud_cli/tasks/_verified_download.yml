@@ -82,6 +82,10 @@
     url: "{{ cloud_cli_dl_url }}"
     dest: "{{ cloud_cli_dl_tmp.path }}/{{ cloud_cli_dl_filename }}"
     mode: "0600"
+  register: cloud_cli_dl_file_download
+  until: cloud_cli_dl_file_download is succeeded
+  retries: 3
+  delay: 15
   become: false
 
 - name: Download the detached signature
@@ -89,6 +93,10 @@
     url: "{{ cloud_cli_dl_sig_url }}"
     dest: "{{ cloud_cli_dl_tmp.path }}/{{ cloud_cli_dl_filename }}.sig"
     mode: "0600"
+  register: cloud_cli_dl_sig_download
+  until: cloud_cli_dl_sig_download is succeeded
+  retries: 3
+  delay: 15
   become: false
 
 - name: Verify the signature

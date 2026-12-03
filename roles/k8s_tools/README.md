@@ -82,9 +82,17 @@ per-component enable switches: the role as a whole is the unit.
   kube-linter publishes none (only sigstore bundles), so its sha256 is read from the GitHub releases API
   (`assets[].digest`) — this needs unauthenticated `api.github.com` access and is only called when an install or upgrade
   is actually needed (a rate-limited shared proxy IP would surface as a clear failure, never as skipped verification).
-  The kube-linter metadata fetch is retried (3 retries, 15 s apart) first.
+  The digest lookup is done by the shared `github_asset_digest` helper role (3 retries, 15 s apart; fails when GitHub
+  reports no sha256 digest).
   All downloads are staged in a private temporary directory (mode 0700, removed afterwards, also on failure): helm
   (`helm.yml`) and krew (`kube_utils.yml`) in their own directories, every other archive in a per-run directory created in `tasks/main.yml`.
+- **Install guard**: each tool computes once whether it needs installing (`k8s_tools_<tool>_needs_install`, set right after
+  the "installed version" task: the version command failed or the pinned version is not in its output; kubectx and kubens
+  share `k8s_tools_kubectx_needs_install`). krew is guarded by the existence of `~/.krew/bin/kubectl-krew` instead.
+- **Download retries**: Release downloads (`get_url`) are retried up to 3 times, 15 s apart, so a transient transport error from GitHub (for
+  example `HTTP Error 618: jwt:expired` on an expired signed asset URL) does not fail the run. The retry is `until:
+  <result> is succeeded`, which cannot tell a transport error from a checksum mismatch: a wrong checksum is also
+  attempted 3 times and then still fails the play (at most about 45 s of added delay), it is never accepted.
 - **Python libraries on non-Ubuntu**: injected into the `ansible-core` pipx venv created by the `ansible_dev` role,
   and skipped (not failed) if that venv doesn't exist yet — run `ansible_dev` first and re-run this role. `hvac` is
   injected by `ansible_dev` only.

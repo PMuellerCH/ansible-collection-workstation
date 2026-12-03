@@ -166,6 +166,10 @@ false`) — same posture as Brave above.
 - The teams-for-linux download is checksum-verified against the `sha512` in upstream's own `latest-linux.yml` release
   metadata, fetched fresh on every run — this guards against corruption or tampering in transit, not against a
   compromised upstream release. There is no static checksum to keep in sync with version bumps.
+- Whether teams-for-linux needs installing is computed once (`desktop_apps_teams_needs_install`, set right after the
+  "installed version" task). The metadata fetch and the `.deb` download are retried up to 3 times, 15 s apart, on any
+  `get_url` failure; a checksum mismatch is retried too (at most about 45 s of added delay) and then still fails the play.
+  The metadata fetch is skipped under `--check`, like every task that depends on it.
 
 ### Download staging
 

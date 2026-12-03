@@ -7,6 +7,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether k9s needs installing
+  ansible.builtin.set_fact:
+    k8s_tools_k9s_needs_install: >-
+      {{ k8s_tools_k9s_installed.rc | default(1) != 0 or
+         k8s_tools_k9s_version not in k8s_tools_k9s_installed.stdout | default('') }}
+
 - name: Download k9s archive
   ansible.builtin.get_url:
     url: "https://github.com/derailed/k9s/releases/download/v{{ k8s_tools_k9s_version }}/k9s_Linux_amd64.tar.gz"
@@ -14,8 +20,11 @@
     # k9s publishes an aggregate checksums.sha256 per release (matched by basename).
     checksum: "sha256:https://github.com/derailed/k9s/releases/download/v{{ k8s_tools_k9s_version }}/checksums.sha256"
     mode: "0644"
-  when: >-
-    (k8s_tools_k9s_installed.rc != 0 or k8s_tools_k9s_version not in k8s_tools_k9s_installed.stdout)
+  register: k8s_tools_k9s_download
+  until: k8s_tools_k9s_download is succeeded
+  retries: 3
+  delay: 15
+  when: k8s_tools_k9s_needs_install
 
 - name: Install k9s binary
   ansible.builtin.unarchive:
@@ -26,8 +35,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and (k8s_tools_k9s_installed.rc != 0 or k8s_tools_k9s_version not in k8s_tools_k9s_installed.stdout)
+  when: not ansible_check_mode and k8s_tools_k9s_needs_install
 
 - name: Create k9s config directory
   ansible.builtin.file:

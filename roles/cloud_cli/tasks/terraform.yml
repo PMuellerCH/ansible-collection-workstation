@@ -26,6 +26,10 @@
     dest: "{{ cloud_cli_stage_tmp.path }}/hashicorp.key"
     mode: "0600"
     force: true
+  register: cloud_cli_hashicorp_key_download
+  until: cloud_cli_hashicorp_key_download is succeeded
+  retries: 3
+  delay: 15
   become: false
   check_mode: false
   changed_when: false
@@ -96,6 +100,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether tflint needs installing
+  ansible.builtin.set_fact:
+    cloud_cli_tflint_needs_install: >-
+      {{ cloud_cli_tflint_current_version.rc | default(1) != 0 or
+         cloud_cli_tflint_version not in cloud_cli_tflint_current_version.stdout | default('') }}
+
 - name: Download tflint archive
   ansible.builtin.get_url:
     url: "https://github.com/terraform-linters/tflint/releases/download/v{{ cloud_cli_tflint_version }}/tflint_linux_amd64.zip"
@@ -105,8 +115,11 @@
     # hand when Renovate bumps cloud_cli_tflint_version.
     checksum: "sha256:https://github.com/terraform-linters/tflint/releases/download/v{{ cloud_cli_tflint_version }}/checksums.txt"
     mode: "0644"
-  when: >-
-    (cloud_cli_tflint_current_version.rc != 0 or cloud_cli_tflint_version not in cloud_cli_tflint_current_version.stdout)
+  register: cloud_cli_tflint_download
+  until: cloud_cli_tflint_download is succeeded
+  retries: 3
+  delay: 15
+  when: cloud_cli_tflint_needs_install
 
 - name: Install tflint binary to /usr/local/bin
   ansible.builtin.unarchive:
@@ -117,8 +130,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and (cloud_cli_tflint_current_version.rc != 0 or cloud_cli_tflint_version not in cloud_cli_tflint_current_version.stdout)
+  when: not ansible_check_mode and cloud_cli_tflint_needs_install
 
 - name: Get installed terraform-docs version
   ansible.builtin.command: terraform-docs --version
@@ -126,6 +138,12 @@
   become: false
   changed_when: false
   failed_when: false
+
+- name: Decide whether terraform-docs needs installing
+  ansible.builtin.set_fact:
+    cloud_cli_terraform_docs_needs_install: >-
+      {{ cloud_cli_terraform_docs_current_version.rc | default(1) != 0 or
+         cloud_cli_terraform_docs_version not in cloud_cli_terraform_docs_current_version.stdout | default('') }}
 
 - name: Download terraform-docs archive
   ansible.builtin.get_url:
@@ -135,9 +153,11 @@
     # every archive (matched by basename).
     checksum: "sha256:{{ cloud_cli_terraform_docs_download_base }}/terraform-docs-v{{ cloud_cli_terraform_docs_version }}.sha256sum"
     mode: "0644"
-  when: >-
-    (cloud_cli_terraform_docs_current_version.rc != 0 or
-     cloud_cli_terraform_docs_version not in cloud_cli_terraform_docs_current_version.stdout)
+  register: cloud_cli_terraform_docs_download
+  until: cloud_cli_terraform_docs_download is succeeded
+  retries: 3
+  delay: 15
+  when: cloud_cli_terraform_docs_needs_install
 
 - name: Install terraform-docs binary to /usr/local/bin
   ansible.builtin.unarchive:
@@ -148,9 +168,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and (cloud_cli_terraform_docs_current_version.rc != 0 or
-     cloud_cli_terraform_docs_version not in cloud_cli_terraform_docs_current_version.stdout)
+  when: not ansible_check_mode and cloud_cli_terraform_docs_needs_install
 
 - name: Get installed tfswitch version
   ansible.builtin.command: tfswitch --version
@@ -158,6 +176,12 @@
   become: false
   changed_when: false
   failed_when: false
+
+- name: Decide whether tfswitch needs installing
+  ansible.builtin.set_fact:
+    cloud_cli_tfswitch_needs_install: >-
+      {{ cloud_cli_tfswitch_current_version.rc | default(1) != 0 or
+         cloud_cli_tfswitch_version not in cloud_cli_tfswitch_current_version.stdout | default('') }}
 
 # Pinned release + checksum-verified download, not the upstream shell
 # installer (curl | bash against a mutable branch URL) — same tier-1
@@ -171,9 +195,11 @@
     dest: "{{ cloud_cli_stage_tmp.path }}/{{ cloud_cli_tfswitch_archive }}"
     checksum: "sha256:{{ cloud_cli_tfswitch_download_base }}/terraform-switcher_v{{ cloud_cli_tfswitch_version }}_checksums.txt"
     mode: "0644"
-  when: >-
-    (cloud_cli_tfswitch_current_version.rc != 0 or
-     cloud_cli_tfswitch_version not in cloud_cli_tfswitch_current_version.stdout)
+  register: cloud_cli_tfswitch_download
+  until: cloud_cli_tfswitch_download is succeeded
+  retries: 3
+  delay: 15
+  when: cloud_cli_tfswitch_needs_install
 
 - name: Install tfswitch binary to /usr/local/bin
   ansible.builtin.unarchive:
@@ -184,9 +210,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and (cloud_cli_tfswitch_current_version.rc != 0 or
-     cloud_cli_tfswitch_version not in cloud_cli_tfswitch_current_version.stdout)
+  when: not ansible_check_mode and cloud_cli_tfswitch_needs_install
 
 - name: Create Terraform plugin cache directory
   ansible.builtin.file:

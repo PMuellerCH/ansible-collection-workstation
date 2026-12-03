@@ -29,27 +29,33 @@
       when: code_quality_tools_trivy_enabled
       tags: [trivy, code_quality_tools]
 
+    - name: Decide whether trivy needs installing
+      # Exact equality, not substring: dpkg-query prints the bare package version.
+      ansible.builtin.set_fact:
+        code_quality_tools_trivy_needs_install: >-
+          {{ code_quality_tools_trivy_enabled and
+             (code_quality_tools_trivy_current_version.rc | default(1) != 0 or
+              code_quality_tools_trivy_current_version.stdout | default('') != code_quality_tools_trivy_version) }}
+      tags: [trivy, code_quality_tools]
+
     - name: Download trivy .deb
       ansible.builtin.get_url:
         url: "{{ code_quality_tools_trivy_download_base }}/trivy_{{ code_quality_tools_trivy_version }}_Linux-64bit.deb"
         dest: "{{ code_quality_tools_dl_tmp.path }}/trivy_{{ code_quality_tools_trivy_version }}_Linux-64bit.deb"
         checksum: "sha256:{{ code_quality_tools_trivy_download_base }}/trivy_{{ code_quality_tools_trivy_version }}_checksums.txt"
         mode: "0644"
-      when: >-
-        code_quality_tools_trivy_enabled and
-        (code_quality_tools_trivy_current_version.rc != 0 or
-         code_quality_tools_trivy_current_version.stdout != code_quality_tools_trivy_version)
+      register: code_quality_tools_trivy_download
+      until: code_quality_tools_trivy_download is succeeded
+      retries: 3
+      delay: 15
+      when: code_quality_tools_trivy_needs_install
       tags: [trivy, code_quality_tools]
 
     - name: Install trivy
       ansible.builtin.apt:
         deb: "{{ code_quality_tools_dl_tmp.path }}/trivy_{{ code_quality_tools_trivy_version }}_Linux-64bit.deb"
       become: true
-      when: >-
-        not ansible_check_mode and
-        code_quality_tools_trivy_enabled and
-        (code_quality_tools_trivy_current_version.rc != 0 or
-         code_quality_tools_trivy_current_version.stdout != code_quality_tools_trivy_version)
+      when: not ansible_check_mode and code_quality_tools_trivy_needs_install
       tags: [trivy, code_quality_tools]
 
     # actionlint — static linter for GitHub Actions workflow YAML (catches
@@ -64,6 +70,14 @@
       when: code_quality_tools_actionlint_enabled
       tags: [actionlint, code_quality_tools]
 
+    - name: Decide whether actionlint needs installing
+      ansible.builtin.set_fact:
+        code_quality_tools_actionlint_needs_install: >-
+          {{ code_quality_tools_actionlint_enabled and
+             (code_quality_tools_actionlint_current_version.rc | default(1) != 0 or
+              code_quality_tools_actionlint_version not in code_quality_tools_actionlint_current_version.stdout | default('')) }}
+      tags: [actionlint, code_quality_tools]
+
     - name: Download actionlint archive
       ansible.builtin.get_url:
         url: "{{ code_quality_tools_actionlint_download_base }}/actionlint_{{ code_quality_tools_actionlint_version }}_linux_amd64.tar.gz"
@@ -74,10 +88,11 @@
         # Renovate bumps code_quality_tools_actionlint_version.
         checksum: "sha256:{{ code_quality_tools_actionlint_download_base }}/actionlint_{{ code_quality_tools_actionlint_version }}_checksums.txt"
         mode: "0644"
-      when: >-
-        code_quality_tools_actionlint_enabled and
-        (code_quality_tools_actionlint_current_version.rc != 0 or
-         code_quality_tools_actionlint_version not in code_quality_tools_actionlint_current_version.stdout)
+      register: code_quality_tools_actionlint_download
+      until: code_quality_tools_actionlint_download is succeeded
+      retries: 3
+      delay: 15
+      when: code_quality_tools_actionlint_needs_install
       tags: [actionlint, code_quality_tools]
 
     - name: Install actionlint binary to /usr/local/bin
@@ -89,11 +104,7 @@
         remote_src: true
         mode: "0755"
       become: true
-      when: >-
-        not ansible_check_mode and
-        code_quality_tools_actionlint_enabled and
-        (code_quality_tools_actionlint_current_version.rc != 0 or
-         code_quality_tools_actionlint_version not in code_quality_tools_actionlint_current_version.stdout)
+      when: not ansible_check_mode and code_quality_tools_actionlint_needs_install
       tags: [actionlint, code_quality_tools]
 
     # pre-commit (apt)

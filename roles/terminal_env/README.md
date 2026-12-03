@@ -133,6 +133,8 @@ tag cascades to every task in the role and defeats this per-tool filtering.
   `~/.config/tmux/plugins/catppuccin/tmux` at the pinned version (manual
   install, recommended over TPM due to name conflicts); on a version
   mismatch it's removed and re-cloned fresh, same as the zsh plugins above.
+  The decision is computed once (`terminal_env_tmux_catppuccin_needs_install`: either commit lookup failed or HEAD is not the
+  pinned tag's commit) and used by both the removal and the clone task. The zsh plugin loop keeps its per-item condition.
 - `tmux.conf` is deployed to `~/.config/tmux/tmux.conf`.
 - Key bindings: `C-Space` prefix, vim-style pane navigation (`hjkl`),
   `Alt+1–9` for windows, `Ctrl+hjkl` for panes — smart: passes through to
