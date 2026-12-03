@@ -54,6 +54,10 @@
     dest: "{{ cli_tools_dl_tmp.path }}/catppuccin-btop-themes.tar.gz"
     checksum: "{{ cli_tools_btop_catppuccin_checksum }}"
     mode: "0644"
+  register: cli_tools_btop_themes_download
+  until: cli_tools_btop_themes_download is succeeded
+  retries: 3
+  delay: 15
   when: cli_tools_btop_enabled and cli_tools_btop_theme_needed
   tags: [btop, cli_tools]
 

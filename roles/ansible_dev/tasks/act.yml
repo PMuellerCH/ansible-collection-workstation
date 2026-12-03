@@ -27,6 +27,10 @@
     # ansible_dev_act_version.
     checksum: "sha256:{{ ansible_dev_act_download_base }}/checksums.txt"
     mode: "0644"
+  register: ansible_dev_act_archive_download
+  until: ansible_dev_act_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: ansible_dev_act_needs_install
 
 - name: Install act binary to /usr/local/bin

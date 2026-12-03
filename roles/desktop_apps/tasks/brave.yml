@@ -20,6 +20,10 @@
     mode: "0644"
     force: false
   become: true
+  register: desktop_apps_brave_gpg_key_download
+  until: desktop_apps_brave_gpg_key_download is succeeded
+  retries: 3
+  delay: 15
   when: desktop_apps_brave_enabled
   tags: [brave, desktop_apps]
 

@@ -36,6 +36,10 @@
     checksum: "{{ cli_tools_bat_theme_checksum }}"
     mode: "0644"
   become: false
+  register: cli_tools_bat_theme_download
+  until: cli_tools_bat_theme_download is succeeded
+  retries: 3
+  delay: 15
   when: cli_tools_bat_enabled and not ansible_check_mode
   notify: Rebuild bat cache
   tags: [bat, cli_tools]
