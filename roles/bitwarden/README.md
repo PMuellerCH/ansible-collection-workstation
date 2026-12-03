@@ -59,6 +59,13 @@ Setting the login email:
 - `~/.config/rbw/config.json` is rendered with `force: false` — not overwritten if already present, since `rbw` writes device tokens into it after first login.
 - After first install, run `rbw login` to authenticate (prompts for master password).
 
+### Install guard
+
+Each tool (GUI, rbw) computes once, right after its "installed version" task, a fact
+`bitwarden_needs_install` / `bitwarden_rbw_needs_install` (true when the version command failed or does not print the pinned
+version). The later download and install steps use it in `when:`. Under `--check` the version command is skipped, so
+the fact is true and the check-mode guards on the individual steps decide what runs.
+
 ## Platforms
 
 | OS | Tested |

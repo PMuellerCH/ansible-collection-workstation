@@ -11,6 +11,12 @@
   changed_when: false
   failed_when: false
 
+- name: Decide whether act needs installing
+  ansible.builtin.set_fact:
+    ansible_dev_act_needs_install: >-
+      {{ (ansible_dev_act_current_version.rc | default(1) != 0 or
+          ansible_dev_act_version not in ansible_dev_act_current_version.stdout | default('')) }}
+
 - name: Download act archive
   ansible.builtin.get_url:
     url: "{{ ansible_dev_act_download_base }}/act_Linux_x86_64.tar.gz"
@@ -21,9 +27,7 @@
     # ansible_dev_act_version.
     checksum: "sha256:{{ ansible_dev_act_download_base }}/checksums.txt"
     mode: "0644"
-  when: >-
-    (ansible_dev_act_current_version.rc != 0 or
-     ansible_dev_act_version not in ansible_dev_act_current_version.stdout)
+  when: ansible_dev_act_needs_install
 
 - name: Install act binary to /usr/local/bin
   ansible.builtin.unarchive:
@@ -34,7 +38,4 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    (ansible_dev_act_current_version.rc != 0 or
-     ansible_dev_act_version not in ansible_dev_act_current_version.stdout)
+  when: not ansible_check_mode and ansible_dev_act_needs_install

@@ -71,6 +71,13 @@ no Renovate datasource for them.
   per-asset `.sha256` file.
 - **plex**: no TUI client is installed — no mature standalone Plex TUI with pre-built binaries exists.
 
+### Install guard
+
+Each download (ncspot) computes once, right after its "installed version" task, a fact
+`media_ncspot_needs_install` (true when the version command failed or does not print the pinned
+version). The later download and install steps use it in `when:`. Under `--check` the version command is skipped, so
+the fact is true and the check-mode guards on the individual steps decide what runs.
+
 ### Download staging
 
 Release downloads are staged in a private per-run directory (`ansible.builtin.tempfile`, mode 0700, created in the

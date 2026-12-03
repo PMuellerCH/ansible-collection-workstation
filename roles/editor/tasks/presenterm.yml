@@ -9,6 +9,14 @@
   when: editor_presenterm_enabled
   tags: [presenterm, editor]
 
+- name: Decide whether presenterm needs installing
+  ansible.builtin.set_fact:
+    editor_presenterm_needs_install: >-
+      {{ editor_presenterm_enabled and
+         (editor_presenterm_current_version.rc | default(1) != 0 or
+          editor_presenterm_version not in editor_presenterm_current_version.stdout | default('')) }}
+  tags: [presenterm, editor]
+
 - name: Download presenterm archive
   ansible.builtin.get_url:
     url: "{{ editor_presenterm_download_base }}/{{ editor_presenterm_archive }}"
@@ -19,9 +27,7 @@
     # sync by hand when Renovate bumps editor_presenterm_version.
     checksum: "sha512:{{ editor_presenterm_download_base }}/{{ editor_presenterm_archive }}.sha512"
     mode: "0644"
-  when: >-
-    editor_presenterm_enabled and
-    (editor_presenterm_current_version.rc != 0 or editor_presenterm_version not in editor_presenterm_current_version.stdout)
+  when: editor_presenterm_needs_install
   tags: [presenterm, editor]
 
 - name: Install presenterm binary to /usr/local/bin
@@ -35,10 +41,7 @@
     remote_src: true
     mode: "0755"
   become: true
-  when: >-
-    not ansible_check_mode and
-    editor_presenterm_enabled and
-    (editor_presenterm_current_version.rc != 0 or editor_presenterm_version not in editor_presenterm_current_version.stdout)
+  when: not ansible_check_mode and editor_presenterm_needs_install
   tags: [presenterm, editor]
 
 - name: Check if a working npm is already available

@@ -28,20 +28,24 @@
       changed_when: false
       failed_when: false
 
+    - name: Decide whether Bitwarden GUI needs installing
+      ansible.builtin.set_fact:
+        bitwarden_needs_install: >-
+          {{ bitwarden_current_version.rc | default(1) != 0 or
+             bitwarden_version not in bitwarden_current_version.stdout | default('') }}
+
     - name: Download Bitwarden .deb
       ansible.builtin.get_url:
         url: "https://github.com/bitwarden/clients/releases/download/desktop-v{{ bitwarden_version }}/oss-Bitwarden-{{ bitwarden_version }}-amd64.deb"
         dest: "{{ bitwarden_dl_tmp.path }}/Bitwarden-{{ bitwarden_version }}-amd64.deb"
         mode: "0644"
-      when: bitwarden_current_version.rc != 0 or bitwarden_version not in bitwarden_current_version.stdout
+      when: bitwarden_needs_install
 
     - name: Install Bitwarden GUI
       ansible.builtin.apt:
         deb: "{{ bitwarden_dl_tmp.path }}/Bitwarden-{{ bitwarden_version }}-amd64.deb"
       become: true
-      when: >-
-        not ansible_check_mode and
-        (bitwarden_current_version.rc != 0 or bitwarden_version not in bitwarden_current_version.stdout)
+      when: not ansible_check_mode and bitwarden_needs_install
 
     # --- rbw (Bitwarden TUI / CLI) ---
 
@@ -51,12 +55,18 @@
       changed_when: false
       failed_when: false
 
+    - name: Decide whether rbw needs installing
+      ansible.builtin.set_fact:
+        bitwarden_rbw_needs_install: >-
+          {{ bitwarden_rbw_current_version.rc | default(1) != 0 or
+             bitwarden_rbw_version not in bitwarden_rbw_current_version.stdout | default('') }}
+
     - name: Download rbw archive
       ansible.builtin.get_url:
         url: "https://github.com/doy/rbw/releases/download/{{ bitwarden_rbw_version }}/rbw_{{ bitwarden_rbw_version }}_linux_amd64.tar.gz"
         dest: "{{ bitwarden_dl_tmp.path }}/rbw_{{ bitwarden_rbw_version }}_linux_amd64.tar.gz"
         mode: "0644"
-      when: bitwarden_rbw_current_version.rc != 0 or bitwarden_rbw_version not in bitwarden_rbw_current_version.stdout
+      when: bitwarden_rbw_needs_install
 
     - name: Install rbw binary
       ansible.builtin.unarchive:
@@ -68,9 +78,7 @@
         remote_src: true
         mode: "0755"
       become: true
-      when: >-
-        not ansible_check_mode and
-        (bitwarden_rbw_current_version.rc != 0 or bitwarden_rbw_version not in bitwarden_rbw_current_version.stdout)
+      when: not ansible_check_mode and bitwarden_rbw_needs_install
 
     # --- rbw config (bitwarden.eu server) ---
 
