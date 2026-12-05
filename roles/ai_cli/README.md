@@ -33,15 +33,16 @@ role's molecule scenario.
 | `ai_cli_claude_code_version` | see `defaults/main.yml` | @anthropic-ai/claude-code npm package version (npm datasource). |
 | `ai_cli_mcp_ansible_version` | see `defaults/main.yml` | Pinned version of the @ansible/ansible-mcp-server MCP server package (npm datasource, Renovate-managed). |
 | `ai_cli_mcp_aws_documentation_version` | see `defaults/main.yml` | Pinned version of the awslabs.aws-documentation-mcp-server MCP server package (PyPI datasource, Renovate-managed). |
-| `ai_cli_mcp_aws_core_version` | see `defaults/main.yml` | Pinned version of the awslabs.core-mcp-server MCP server package (PyPI datasource, Renovate-managed). |
+| `ai_cli_mcp_aws_proxy_version` | see `defaults/main.yml` | Pinned version of the mcp-proxy-for-aws-cli package that bridges Claude Code to the managed AWS MCP Server (PyPI datasource, Renovate-managed). |
+| `ai_cli_mcp_aws_endpoint` | `https://aws-mcp.us-east-1.api.aws/mcp` | Endpoint URL of the managed AWS MCP Server that the proxy connects to. |
 | `ai_cli_mcp_terraform_version` | see `defaults/main.yml` | Pinned version of the terraform-mcp-server MCP server package (npm datasource, Renovate-managed). |
 | `ai_cli_mcp_github_version` | see `defaults/main.yml` | Pinned version of the `github/github-mcp-server` release binary (github-releases datasource, Renovate-managed). |
 | `ai_cli_mcp_github_asset` | `github-mcp-server_Linux_x86_64.tar.gz` | Release asset; its sha256 digest is fetched from the release API at run time. |
 | `ai_cli_mcp_github_bin` | `~/.local/bin/github-mcp-server` | Install path, also the MCP server command. |
 | `ai_cli_mcp_github_api_token` | `{{ ai_cli_github_api_token }}` | Optional token to raise the API rate limit for the digest lookup. |
 | `ai_cli_mcp_renovate_version` | see `defaults/main.yml` | Pinned version of the renovate-mcp MCP server package (npm datasource, Renovate-managed). |
-| `ai_cli_claude_code_aws_profile` | `default` | AWS_PROFILE passed to the awslabs.core MCP server. |
-| `ai_cli_claude_code_aws_region` | `eu-central-1` | AWS_REGION passed to the awslabs.core MCP server. |
+| `ai_cli_claude_code_aws_profile` | `default` | AWS profile passed to the mcp-proxy-for-aws-cli proxy (`--profile`) for the `aws-mcp` MCP server. |
+| `ai_cli_claude_code_aws_region` | `eu-central-1` | Default Region for AWS operations of the `aws-mcp` MCP server (`--metadata AWS_REGION=...`). |
 | `ai_cli_claude_code_github_token` | `""` | GitHub PAT passed as GITHUB_PERSONAL_ACCESS_TOKEN to the github MCP server (from the consumer's own secret store, e.g. Ansible Vault). Empty by default. |
 | `ai_cli_kiro_bin` | see `defaults/main.yml` | Absolute path to the kiro-cli binary. Used to detect an existing install and to invoke the binary by full path, since ~/.local/bin is not guaranteed to be on $PATH for a non-interactive Ansible run. |
 | `ai_cli_kiro_install_url` | `https://cli.kiro.dev/install` | URL of the official kiro-cli install script, downloaded and run when the binary is absent. Unpinned by necessity — kiro-cli is a self-updating binary with no versioned release asset to pin; see README. |
@@ -147,7 +148,7 @@ keys in the file *and* any pre-existing `mcpServers` entries not listed below
 are left untouched (`ansible.builtin.combine` twice: once over the whole
 parsed JSON so unrelated top-level keys survive, and once inside `mcpServers`
 itself so a server registered outside this role — e.g. via `claude mcp add`,
-or `aws configure agent-toolkit`'s `aws-mcp` — survives a re-run instead of
+or another client — survives a re-run instead of
 being silently wiped). The servers below still win on conflict, so this role
 remains authoritative for its own servers' config:
 
@@ -155,7 +156,7 @@ remains authoritative for its own servers' config:
 | --- | --- | --- |
 | `ansible` | `npx -y @ansible/ansible-mcp-server@<version> --stdio` | Ansible module/collection lookup |
 | `awslabs.aws-documentation` | `uvx awslabs.aws-documentation-mcp-server@<version>` | AWS documentation search |
-| `awslabs.core` | `uvx awslabs.core-mcp-server@<version>` | AWS MCP server discovery/routing (uses `ai_cli_claude_code_aws_profile`/`_aws_region`) |
+| `aws-mcp` | `uvx mcp-proxy-for-aws-cli@<version> <endpoint> --profile <profile> --metadata AWS_REGION=<region>` | Managed AWS MCP Server (AWS API calls, scripts, documentation, skills) through a SigV4 proxy; uses `ai_cli_claude_code_aws_profile`/`_aws_region` |
 | `terraform` | `npx -y terraform-mcp-server@<version>` | Terraform registry/provider lookup |
 | `github` | `~/.local/bin/github-mcp-server stdio` | GitHub API access (uses `ai_cli_claude_code_github_token`) |
 | `renovate` | `npx -y renovate-mcp@<version>` | Renovate config lookup |
@@ -171,7 +172,7 @@ GitHub release into `~/.local/bin`, verified against GitHub's per-asset sha256
 digest (resolved at run time by the `github_asset_digest` helper role), and reinstalled when `ai_cli_mcp_github_version`
 changes.
 
-The two `uvx`-launched servers (`awslabs.*`) set `UV_SYSTEM_CERTS: "true"` in
+The `uvx`-launched servers (`awslabs.aws-documentation`, `aws-mcp`) set `UV_SYSTEM_CERTS: "true"` in
 their own `env` block, on top of (belt-and-suspenders with) the `base` role's
 global `UV_SYSTEM_CERTS` in `/etc/environment` — see that role's README for
 why `uv`/`uvx` need this at all behind a TLS-inspecting corporate proxy.
@@ -183,6 +184,95 @@ version or manual edit may have left one there.
 
 Both JSON-writing tasks run **without `become`** (as the invoking user, not
 root) since they write into `$HOME` — the same as every other user-config task in this role.
+
+### AWS MCP Server (`aws-mcp`)
+
+The `aws-mcp` entry replaces the former `awslabs.core` entry (and is the
+successor of the retired AWS API MCP Server, see the
+[migration guide](https://github.com/awslabs/mcp/blob/main/src/aws-api-mcp-server/MIGRATION.md)).
+It connects Claude Code to the AWS-managed remote AWS MCP Server
+(`ai_cli_mcp_aws_endpoint`, us-east-1) through the local proxy
+`mcp-proxy-for-aws-cli`, which signs every request (SigV4) with the credentials of
+the AWS profile `ai_cli_claude_code_aws_profile`. Only the thin proxy runs
+locally; the AWS calls are executed by the managed server and show up in
+CloudTrail.
+
+- **Package.** `ai_cli_mcp_aws_proxy_version` pins `mcp-proxy-for-aws-cli`, the
+  CLI distribution of `mcp-proxy-for-aws` (same code, same version numbers,
+  PyPI datasource, Renovate-managed). Upstream recommends it for `uvx` because it
+  freezes the whole transitive dependency tree, which fits the exact-pinning rule
+  better than the library package the guide shows (`mcp-proxy-for-aws@1.6.3`).
+  Its console script is `mcp-proxy-for-aws-cli`, so `uvx mcp-proxy-for-aws-cli@<version>` works.
+- **Region.** `ai_cli_claude_code_aws_region` is passed as
+  `--metadata AWS_REGION=<region>`: the default Region of the AWS operations,
+  independent of the Region in the endpoint URL (where the server runs).
+- **SSO.** Sign in with `aws sso login --profile <profile>` (or `aws login`)
+  before use; the proxy uses the local credential chain of that profile.
+- **Legacy cleanup.** The role removes a leftover `awslabs.core` entry from
+  `~/.claude.json`; running the old and the new AWS server together confuses the agent.
+- **Tool names changed.** The old tools `call_aws`, `suggest_aws_commands` and
+  `get_execution_plan` are replaced by `aws___call_aws`, `aws___run_script`
+  (sandboxed Python, chains several API calls in one step),
+  `aws___search_documentation`, `aws___read_documentation`,
+  `aws___retrieve_skill`, `aws___list_regions`,
+  `aws___get_regional_availability`, `aws___get_presigned_url` and
+  `aws___get_tasks`. Steering files, skills and prompts that hard-code
+  `call_aws` should drop those lines and just state the goal (the guide
+  recommends an instruction like "Prefer the AWS MCP Server for AWS
+  interactions"); these files live outside this repo.
+
+Limitations:
+
+- **Read-only is not enforced here.** The old `READ_OPERATIONS_ONLY` has no
+  equivalent in this role; the proxy would offer `--read-only`, which only hides
+  tools that need write permissions. Real read-only access must be enforced
+  through the IAM permissions of the AWS profile (permission set), which is the
+  planned follow-up.
+- **Corporate CA bundle.** The proxy runs in Python and reaches the endpoint
+  over HTTPS. The role sets only `UV_SYSTEM_CERTS` (for `uvx` downloads) and does
+  not set `REQUESTS_CA_BUNDLE`/`SSL_CERT_FILE`, as before. If TLS inspection
+  breaks the connection, add these two variables to the `env` of the entry.
+- **Not testable offline.** Molecule only verifies the rendered `~/.claude.json`
+  (pinned version, endpoint, profile, region, legacy cleanup). Connecting needs
+  AWS credentials and network access; after applying run `claude mcp list` and
+  check that `aws-mcp` is connected.
+- The managed endpoint is a remote service: prompts and API parameters of
+  tool calls leave the machine for `aws-mcp.us-east-1.api.aws`.
+
+#### Kiro (manual, not managed by this role)
+
+`~/.kiro/settings/mcp.json` is maintained by hand. Replace the old
+`awslabs.aws-api-mcp-server` entry (delete it entirely, do not run both) with
+the following, using the version from `ai_cli_mcp_aws_proxy_version` and the
+profile/Region of the machine. The two CA variables carry over the corporate CA
+bundle from the old entry (adjust the path if it differs):
+
+```json
+{
+  "mcpServers": {
+    "aws-mcp": {
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws-cli@2.0.0",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile", "swisstopo-master",
+        "--metadata", "AWS_REGION=eu-central-1"
+      ],
+      "env": {
+        "REQUESTS_CA_BUNDLE": "/etc/ssl/certs/ca-certificates.crt",
+        "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt"
+      }
+    }
+  }
+}
+```
+
+Drop the old `READ_OPERATIONS_ONLY`, `AWS_API_MCP_PROFILE_NAME` and
+`AWS_REGION` env entries (replaced by `--profile`, `--metadata` and the IAM
+permissions of the profile). The old settings are summarised in the migration
+guide's environment variable table.
 
 ## Kiro CLI
 
