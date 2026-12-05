@@ -45,6 +45,10 @@
     # bumps git_lazygit_version.
     checksum: "sha256:{{ git_lazygit_download_base }}/checksums.txt"
     mode: "0644"
+  register: git_lazygit_archive_download
+  until: git_lazygit_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: git_lazygit_needs_install
   tags: [lazygit, git]
 

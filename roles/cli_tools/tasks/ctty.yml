@@ -25,6 +25,10 @@
     # is no static checksum to keep in sync when Renovate bumps the version.
     checksum: "sha256:https://github.com/zsuroy/ctty/releases/download/v{{ cli_tools_ctty_version }}/checksums.txt"
     mode: "0644"
+  register: cli_tools_ctty_archive_download
+  until: cli_tools_ctty_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: cli_tools_ctty_needs_install
   tags: [ctty, cli_tools]
 

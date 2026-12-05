@@ -50,6 +50,10 @@
         dest: "{{ ai_cli_mcp_github_tmp.path }}/{{ ai_cli_mcp_github_asset }}"
         checksum: "{{ ai_cli_mcp_github_checksum }}"
         mode: "0644"
+      register: ai_cli_github_mcp_server_archive_download
+      until: ai_cli_github_mcp_server_archive_download is succeeded
+      retries: 3
+      delay: 15
 
     - name: Ensure ~/.local/bin exists (github-mcp-server)
       ansible.builtin.file:

@@ -43,6 +43,10 @@
           synology-drive-client-{{ synology_drive_version.split('-')[1] }}.x86_64.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-drive-client-{{ synology_drive_version }}.deb"
         mode: "0644"
+      register: synology_drive_deb_download
+      until: synology_drive_deb_download is succeeded
+      retries: 3
+      delay: 15
       when: synology_drive_needs_install
 
     - name: Install Synology Drive Client
@@ -114,6 +118,10 @@
           Synology%20Chat%20Client-{{ synology_chat_version }}.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-chat-client-{{ synology_chat_version }}.deb"
         mode: "0644"
+      register: synology_chat_deb_download
+      until: synology_chat_deb_download is succeeded
+      retries: 3
+      delay: 15
       when: synology_chat_needs_install
 
     - name: Install Synology Chat Client
@@ -143,6 +151,10 @@
           synology-note-station-client-{{ synology_note_station_version }}-linux-x64.deb"
         dest: "{{ synology_dl_tmp.path }}/synology-note-station-client-{{ synology_note_station_version }}.deb"
         mode: "0644"
+      register: synology_note_station_deb_download
+      until: synology_note_station_deb_download is succeeded
+      retries: 3
+      delay: 15
       when: synology_note_station_needs_install
 
     - name: Install Synology Note Station Client

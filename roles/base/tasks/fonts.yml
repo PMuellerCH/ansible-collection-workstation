@@ -51,6 +51,10 @@
     # base_fonts_nerd_font_version.
     checksum: "sha256:https://github.com/ryanoasis/nerd-fonts/releases/download/v{{ base_fonts_nerd_font_version }}/SHA-256.txt"
     mode: "0644"
+  register: base_jetbrainsmono_nerd_font_download
+  until: base_jetbrainsmono_nerd_font_download is succeeded
+  retries: 3
+  delay: 15
   when: not base_fonts_version_stat.stat.exists or (base_fonts_installed_version.content | b64decode | trim) != base_fonts_nerd_font_version
   tags: [fonts, base]
 

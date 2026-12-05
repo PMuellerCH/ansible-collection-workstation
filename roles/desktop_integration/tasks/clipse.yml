@@ -26,6 +26,10 @@
     # Renovate bumps desktop_integration_clipse_version.
     checksum: "sha256:{{ desktop_integration_clipse_download_base }}/checksums.txt"
     mode: "0644"
+  register: desktop_integration_clipse_archive_download
+  until: desktop_integration_clipse_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: desktop_integration_clipse_needs_install
   tags: [clipse, desktop_integration]
 

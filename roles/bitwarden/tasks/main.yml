@@ -39,6 +39,10 @@
         url: "https://github.com/bitwarden/clients/releases/download/desktop-v{{ bitwarden_version }}/oss-Bitwarden-{{ bitwarden_version }}-amd64.deb"
         dest: "{{ bitwarden_dl_tmp.path }}/Bitwarden-{{ bitwarden_version }}-amd64.deb"
         mode: "0644"
+      register: bitwarden_deb_download
+      until: bitwarden_deb_download is succeeded
+      retries: 3
+      delay: 15
       when: bitwarden_needs_install
 
     - name: Install Bitwarden GUI
@@ -66,6 +70,10 @@
         url: "https://github.com/doy/rbw/releases/download/{{ bitwarden_rbw_version }}/rbw_{{ bitwarden_rbw_version }}_linux_amd64.tar.gz"
         dest: "{{ bitwarden_dl_tmp.path }}/rbw_{{ bitwarden_rbw_version }}_linux_amd64.tar.gz"
         mode: "0644"
+      register: bitwarden_rbw_archive_download
+      until: bitwarden_rbw_archive_download is succeeded
+      retries: 3
+      delay: 15
       when: bitwarden_rbw_needs_install
 
     - name: Install rbw binary

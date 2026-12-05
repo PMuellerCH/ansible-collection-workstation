@@ -26,6 +26,10 @@
     # Renovate bumps cli_tools_fzf_version.
     checksum: "sha256:https://github.com/junegunn/fzf/releases/download/v{{ cli_tools_fzf_version }}/fzf_{{ cli_tools_fzf_version }}_checksums.txt"
     mode: "0644"
+  register: cli_tools_fzf_archive_download
+  until: cli_tools_fzf_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: cli_tools_fzf_needs_install
   tags: [fzf, cli_tools]
 

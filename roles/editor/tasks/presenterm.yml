@@ -27,6 +27,10 @@
     # sync by hand when Renovate bumps editor_presenterm_version.
     checksum: "sha512:{{ editor_presenterm_download_base }}/{{ editor_presenterm_archive }}.sha512"
     mode: "0644"
+  register: editor_presenterm_archive_download
+  until: editor_presenterm_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: editor_presenterm_needs_install
   tags: [presenterm, editor]
 

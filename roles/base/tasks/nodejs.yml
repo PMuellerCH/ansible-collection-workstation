@@ -61,6 +61,10 @@
       become: false
       check_mode: false
       changed_when: false
+      register: base_nodesource_gpg_key_download
+      until: base_nodesource_gpg_key_download is succeeded
+      retries: 3
+      delay: 15
       when: base_nodejs_enabled
       tags: [nodejs, base]
 

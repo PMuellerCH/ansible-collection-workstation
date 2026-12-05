@@ -29,6 +29,10 @@
   vars:
     _cli_tools_viddy_release_base: >-
       https://github.com/sachaos/viddy/releases/download/v{{ cli_tools_viddy_version }}/viddy-v{{ cli_tools_viddy_version }}-linux-x86_64
+  register: cli_tools_viddy_archive_download
+  until: cli_tools_viddy_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: cli_tools_viddy_needs_install
   tags: [viddy, cli_tools]
 

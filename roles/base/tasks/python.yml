@@ -35,6 +35,10 @@
     # in sync by hand when Renovate bumps base_python_uv_version.
     checksum: "sha256:https://github.com/astral-sh/uv/releases/download/{{ base_python_uv_version }}/uv-x86_64-unknown-linux-musl.tar.gz.sha256"
     mode: "0644"
+  register: base_uv_archive_download
+  until: base_uv_archive_download is succeeded
+  retries: 3
+  delay: 15
   when: base_python_uv_installed_version.rc != 0 or base_python_uv_version not in base_python_uv_installed_version.stdout
   tags: [python, base]
 
