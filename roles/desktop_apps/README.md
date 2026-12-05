@@ -39,6 +39,7 @@ role — it ships pre-installed with most Ubuntu desktop images.
 | `desktop_apps_brave_enabled` | `false` | Whether to install Brave as an opt-in alternative browser, with crypto wallet/rewards features disabled via managed policy. Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_librewolf_enabled` | `false` | Whether to install LibreWolf as an opt-in alternative browser (via extrepo). Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_bitwarden_extension_enabled` | `true` | Whether to force-install the Bitwarden extension in the managed browsers (Firefox, LibreWolf, Brave). Set to `false` when Bitwarden is not used. |
+| `desktop_apps_browser_ca_certificates` | `[]` | Absolute paths of extra CA certificates Firefox/LibreWolf must trust (`Certificates.Install` policy); needed behind a TLS-inspecting proxy so LibreWolf can download the force-installed extensions. |
 | `desktop_apps_ublock_origin_enabled` | `true` | Whether to force-install the uBlock Origin extension in the managed browsers (Firefox, LibreWolf, Brave). |
 | `desktop_apps_slack_enabled` | `true` | Whether to install Slack (also gates the Flatpak/Flathub bootstrap). |
 | `desktop_apps_teams_enabled` | `true` | Whether to install teams-for-linux. |
@@ -130,9 +131,15 @@ existing consumer.
     `nngceckbapebfimnlniiiahkandclblb`) is force-installed via
     `ExtensionSettings`, mirroring Firefox's Bitwarden force-install (skipped
     with `desktop_apps_bitwarden_extension_enabled: false`).
-  - The uBlock Origin extension (Chrome Web Store ID
-    `cjpalhdlnbpafiamejdnhcphjbkeiagm`) is force-installed the same way
-    (skipped with `desktop_apps_ublock_origin_enabled: false`).
+  - uBlock Origin is force-installed the same way (skipped with
+    `desktop_apps_ublock_origin_enabled: false`), but as **uBlock Origin Lite**
+    (MV3, Chrome Web Store ID `ddkjiahejlhfcafbddmgiahcphecmpfh`), not as the
+    full MV2 uBlock Origin (`cjpalhdlnbpafiamejdnhcphjbkeiagm`): the Chrome Web
+    Store update endpoint no longer serves the MV2 ID (HTTP 204, nothing to
+    download), and Brave offers its own hosted MV2 copy only as a manual opt-in
+    at `brave://settings/extensions/v2`, which cannot be enforced by policy.
+    Deviation from Firefox/LibreWolf (full uBlock Origin) — Lite has fewer
+    filtering features. Brave Shields stays active in addition.
 - Same check-mode chain-dependency reasoning as OnlyOffice: the GPG key
   download, apt repository, and package install are skipped under `--check`
   since each depends on the previous step having happened for real.
@@ -157,7 +164,32 @@ false`) — same posture as Brave above.
   [root README](../../README.md#apt-package-versions-are-unpinned) for why.
 - Deploys the **same** `/etc/librewolf/policies/policies.json` file as
   Firefox above, unmodified — LibreWolf is a Firefox fork and reads the
-  identical Mozilla policy schema from its own config path.
+  identical Mozilla policy schema from its own config path. LibreWolf reads
+  `/etc/librewolf/policies/policies.json` **instead of** its packaged
+  `/usr/share/librewolf/distribution/policies.json` (verified: `about:policies`
+  shows only the deployed policies).
+- Behind a TLS-inspecting proxy, LibreWolf cannot download the force-installed
+  extensions from addons.mozilla.org: it ignores the OS trust store
+  (`security.enterprise_roots.enabled` and the MITM auto-enable are off) and
+  the proxy CA is not in its own certificate store, so every HTTPS connection
+  fails while plain HTTP works. Set `desktop_apps_browser_ca_certificates` to
+  the absolute paths of the proxy CA files (for example
+  `/usr/local/share/ca-certificates/BITProxyRootCA01.crt`); they are installed
+  via the `Certificates.Install` policy (also rendered into the Firefox policy).
+  Brave (Chromium) reads `~/.pki/nssdb` and is not affected.
+
+## Troubleshooting browser extensions
+
+- LibreWolf: open `about:policies` (tab "Active" must list `ExtensionSettings`,
+  and, behind an inspecting proxy, `Certificates`; tab "Errors" shows parse
+  problems), then `about:addons`. If the policy is listed but nothing installs,
+  check that HTTPS to addons.mozilla.org works in the browser (certificate
+  error on `https://addons.mozilla.org/` means the proxy CA is missing, see
+  `desktop_apps_browser_ca_certificates`) and restart the browser.
+- Brave: open `brave://policy` (policy must be listed with status OK; use
+  "Reload policies"), then `brave://extensions`. Force-installed extensions are
+  marked "Installed by your administrator". Install is attempted at startup and
+  can take a minute.
 
 ## Slack and Teams
 

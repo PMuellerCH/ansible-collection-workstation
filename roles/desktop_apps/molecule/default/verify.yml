@@ -47,6 +47,9 @@
           - _desktop_apps_firefox_policies.policies.ExtensionSettings['{446900e4-71c2-419f-a6a7-df9c091e268b}'].installation_mode == 'force_installed'
           - "'de-CH@dictionaries.addons.mozilla.org' in _desktop_apps_firefox_policies.policies.ExtensionSettings"
           - "'uBlock0@raymondhill.net' in _desktop_apps_firefox_policies.policies.ExtensionSettings"
+          - _desktop_apps_firefox_policies.policies.ExtensionSettings['uBlock0@raymondhill.net'].installation_mode == 'force_installed'
+          - _desktop_apps_firefox_policies.policies.ExtensionSettings['uBlock0@raymondhill.net'].install_url is match('^https://addons.mozilla.org/')
+          - "'Certificates' not in _desktop_apps_firefox_policies.policies"
 
     - name: Assert brave-browser is installed
       ansible.builtin.assert:
@@ -69,7 +72,11 @@
           - _desktop_apps_brave_policies.PasswordManagerEnabled == false
           - "'nngceckbapebfimnlniiiahkandclblb' in _desktop_apps_brave_policies.ExtensionSettings"
           - _desktop_apps_brave_policies.ExtensionSettings['nngceckbapebfimnlniiiahkandclblb'].installation_mode == 'force_installed'
-          - "'cjpalhdlnbpafiamejdnhcphjbkeiagm' in _desktop_apps_brave_policies.ExtensionSettings"
+          - "'ddkjiahejlhfcafbddmgiahcphecmpfh' in _desktop_apps_brave_policies.ExtensionSettings"
+          - _desktop_apps_brave_policies.ExtensionSettings['ddkjiahejlhfcafbddmgiahcphecmpfh'].installation_mode == 'force_installed'
+          - _desktop_apps_brave_policies.ExtensionSettings['ddkjiahejlhfcafbddmgiahcphecmpfh'].update_url == 'https://clients2.google.com/service/update2/crx'
+          - _desktop_apps_brave_policies.ExtensionSettings['nngceckbapebfimnlniiiahkandclblb'].update_url == 'https://clients2.google.com/service/update2/crx'
+          - "'cjpalhdlnbpafiamejdnhcphjbkeiagm' not in _desktop_apps_brave_policies.ExtensionSettings"
 
     - name: Assert librewolf is installed
       ansible.builtin.assert:
@@ -80,11 +87,37 @@
         path: /etc/librewolf/policies/policies.json
       register: _desktop_apps_librewolf_policies_raw
 
+    - name: Stat LibreWolf policies file
+      ansible.builtin.stat:
+        path: /etc/librewolf/policies/policies.json
+      register: _desktop_apps_librewolf_policies_stat
+
+    - name: Assert LibreWolf policies file is at the path LibreWolf reads, with expected ownership/mode
+      ansible.builtin.assert:
+        that:
+          - _desktop_apps_librewolf_policies_stat.stat.exists
+          - _desktop_apps_librewolf_policies_stat.stat.pw_name == 'root'
+          - _desktop_apps_librewolf_policies_stat.stat.mode == '0644'
+
     - name: Assert LibreWolf policies file is identical to Firefox's
       ansible.builtin.assert:
         that: >-
           (_desktop_apps_librewolf_policies_raw.content | b64decode | from_json)
           == _desktop_apps_firefox_policies
+
+    - name: Render the Firefox policy template with a CA certificate configured
+      ansible.builtin.set_fact:
+        _desktop_apps_policies_with_ca: >-
+          {{ lookup('ansible.builtin.template', '../../templates/policies.json.j2') | from_json }}
+      vars:
+        desktop_apps_browser_ca_certificates:
+          - /usr/local/share/ca-certificates/example-proxy-ca.crt
+
+    - name: Assert the Certificates.Install policy is rendered from desktop_apps_browser_ca_certificates
+      ansible.builtin.assert:
+        that:
+          - _desktop_apps_policies_with_ca.policies.Certificates.Install == ['/usr/local/share/ca-certificates/example-proxy-ca.crt']
+          - "'ExtensionSettings' in _desktop_apps_policies_with_ca.policies"
 
     - name: Assert teams-for-linux is installed
       ansible.builtin.assert:
