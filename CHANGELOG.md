@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.1](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.3.0...3.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **desktop_apps:** relax LibreWolf's strict cert pinning behind a TLS-inspecting proxy ([#304](https://github.com/PMuellerCH/ansible-collection-workstation/issues/304)) ([#333](https://github.com/PMuellerCH/ansible-collection-workstation/issues/333)) ([5d4bfa7](https://github.com/PMuellerCH/ansible-collection-workstation/commit/5d4bfa72a4f9b29a66dd653587777de090d6a28d))
+* pin pipx to 1.19.2 and cap Renovate below 1.19.3 ([#334](https://github.com/PMuellerCH/ansible-collection-workstation/issues/334)) ([#336](https://github.com/PMuellerCH/ansible-collection-workstation/issues/336)) ([0a13841](https://github.com/PMuellerCH/ansible-collection-workstation/commit/0a138417f2ebba39b09687f5ceadc64eeff56e9a))
+
 ## [3.3.0](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.2.1...3.3.0) (2026-12-07)
 
 
