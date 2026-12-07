@@ -138,6 +138,14 @@
             | select('search', 'security.cert_pinning.enforcement_level') | list
             == ['defaultPref("security.cert_pinning.enforcement_level", 1);']
 
+    - name: Assert add-on downloads accept a non-built-in certificate chain exactly once in the overrides file
+      ansible.builtin.assert:
+        that:
+          - >-
+            (_desktop_apps_librewolf_overrides_raw.content | b64decode).splitlines()
+            | select('search', 'extensions.install.requireBuiltInCerts') | list
+            == ['defaultPref("extensions.install.requireBuiltInCerts", false);']
+
     - name: Assert teams-for-linux is installed
       ansible.builtin.assert:
         that: "'teams-for-linux' in ansible_facts.packages"
