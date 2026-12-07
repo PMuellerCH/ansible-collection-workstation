@@ -18,6 +18,11 @@
       "description": "First-party shared workflows stay on the floating @v1 major tag by design (see shared-actions README, Versioning); SHA-pinning them would turn every shared-actions patch release into a PR here."
     },
     {
+      "matchPackageNames": ["pipx"],
+      "allowedVersions": "<1.19.3",
+      "description": "Stay below pipx 1.19.3: it refuses every venv whose path has a group-writable directory (Ubuntu's default umask 002 makes ~/.local mode 775), so even pipx inject fails. Lift the cap once upstream relaxes the check."
+    },
+    {
       "matchPackageNames": ["ansible-core"],
       "allowedVersions": ">=2.21.1,<2.22.0",
       "description": "Keep ansible-core on the 2.21.x line, below 2.22: 2.22+ requires Python >= 3.13, but the target Ubuntu 24.04 ships Python 3.12 (pipx installs ansible-core/ansible-lint against it). Skip 2.21.0 — VariableLayer circular import bug breaks playbook execution. Both constraints live in ONE rule on purpose: matching packageRules are merged and a later rule overrides an earlier one for the same option, so two allowedVersions rules would drop the cap."
