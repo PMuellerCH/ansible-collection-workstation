@@ -23,8 +23,17 @@ ai_cli_mcp_ansible_version: "26.6.0"
 # renovate: datasource=pypi depName=awslabs.aws-documentation-mcp-server
 ai_cli_mcp_aws_documentation_version: "1.2.8"
 
-# renovate: datasource=pypi depName=awslabs.core-mcp-server
-ai_cli_mcp_aws_core_version: "1.0.27"
+# AWS MCP Server (managed, remote) reached through the local SigV4 proxy. This
+# replaces the former awslabs.core-mcp-server entry. The proxy is published as
+# `mcp-proxy-for-aws-cli` (same code and version numbers as `mcp-proxy-for-aws`,
+# but it freezes the whole dependency tree, which upstream recommends for uvx
+# use). Its console script is `mcp-proxy-for-aws-cli`.
+# renovate: datasource=pypi depName=mcp-proxy-for-aws-cli
+ai_cli_mcp_aws_proxy_version: "2.0.0"
+# Endpoint of the managed AWS MCP Server. The Region in the URL is where the
+# server runs; the default Region for the AWS operations it performs is
+# ai_cli_claude_code_aws_region (passed as --metadata AWS_REGION=...).
+ai_cli_mcp_aws_endpoint: "https://aws-mcp.us-east-1.api.aws/mcp"
 
 # renovate: datasource=npm depName=terraform-mcp-server
 ai_cli_mcp_terraform_version: "0.13.0"

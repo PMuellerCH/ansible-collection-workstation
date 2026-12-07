@@ -39,7 +39,7 @@
 
     - name: Seed ~/.claude.json with a manually-registered MCP server
       # Simulates a server added outside this role (e.g. `claude mcp add`,
-      # or `aws configure agent-toolkit`'s aws-mcp) — verify.yml asserts
+      # or another client) — verify.yml asserts
       # this survives converge, proving the role merges onto mcpServers
       # rather than replacing it wholesale.
       ansible.builtin.copy:
@@ -48,10 +48,15 @@
         content: |
           {
             "mcpServers": {
-              "aws-mcp": {
+              "manual-mcp": {
                 "type": "stdio",
                 "command": "uvx",
-                "args": ["mcp-proxy-for-aws@latest"]
+                "args": ["some-manual-mcp@latest"]
+              },
+              "awslabs.core": {
+                "type": "stdio",
+                "command": "uvx",
+                "args": ["awslabs.core-mcp-server@1.0.0"]
               }
             }
           }

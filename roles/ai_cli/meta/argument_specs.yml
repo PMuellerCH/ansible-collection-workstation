@@ -27,8 +27,12 @@ argument_specs:
         description: Pinned version of the awslabs.aws-documentation-mcp-server MCP server package (PyPI datasource, Renovate-managed).
         required: false
         type: str
-      ai_cli_mcp_aws_core_version:
-        description: Pinned version of the awslabs.core-mcp-server MCP server package (PyPI datasource, Renovate-managed).
+      ai_cli_mcp_aws_proxy_version:
+        description: Pinned version of the mcp-proxy-for-aws-cli package that bridges Claude Code to the managed AWS MCP Server (PyPI datasource, Renovate-managed).
+        required: false
+        type: str
+      ai_cli_mcp_aws_endpoint:
+        description: Endpoint URL of the managed AWS MCP Server that the proxy connects to.
         required: false
         type: str
       ai_cli_mcp_terraform_version:
@@ -58,12 +62,12 @@ argument_specs:
         type: str
       ai_cli_claude_code_aws_profile:
         default: default
-        description: AWS_PROFILE passed to the awslabs.core MCP server.
+        description: AWS profile passed to the mcp-proxy-for-aws-cli proxy (--profile) for the aws-mcp MCP server.
         required: false
         type: str
       ai_cli_claude_code_aws_region:
         default: eu-central-1
-        description: AWS_REGION passed to the awslabs.core MCP server.
+        description: Default Region for AWS operations of the aws-mcp MCP server (--metadata AWS_REGION=...).
         required: false
         type: str
       ai_cli_claude_code_github_token:
