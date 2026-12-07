@@ -19,6 +19,7 @@
     "install_url": "https://addons.mozilla.org/firefox/downloads/latest/dictionary-german-swiss/latest.xpi"
   }
 } -%}
+{%- set certificates = {"Certificates": {"Install": desktop_apps_browser_ca_certificates}} if desktop_apps_browser_ca_certificates | length > 0 else {} -%}
 {{ {
   "policies": {
     "PasswordManagerEnabled": false,
@@ -26,5 +27,5 @@
       "spellchecker.dictionary": {"Value": "de-CH", "Status": "default"}
     },
     "ExtensionSettings": bitwarden | combine(ublock, dictionary)
-  }
+  } | combine(certificates)
 } | to_nice_json(indent=2) }}
