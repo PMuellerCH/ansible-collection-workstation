@@ -39,6 +39,7 @@ role — it ships pre-installed with most Ubuntu desktop images.
 | `desktop_apps_brave_enabled` | `false` | Whether to install Brave as an opt-in alternative browser, with crypto wallet/rewards features disabled via managed policy. Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_librewolf_enabled` | `false` | Whether to install LibreWolf as an opt-in alternative browser (via extrepo). Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_bitwarden_extension_enabled` | `true` | Whether to force-install the Bitwarden extension in the managed browsers (Firefox, LibreWolf, Brave). Set to `false` when Bitwarden is not used. |
+| `desktop_apps_librewolf_relax_cert_pinning` | `false` | Write `security.cert_pinning.enforcement_level` 1 into LibreWolf's `librewolf.overrides.cfg`; behind a TLS-inspecting proxy LibreWolf's strict default (2) blocks addons.mozilla.org even with the proxy CA trusted. Use together with `desktop_apps_browser_ca_certificates`. |
 | `desktop_apps_browser_ca_certificates` | `[]` | Absolute paths of extra CA certificates Firefox/LibreWolf must trust (`Certificates.Install` policy); needed behind a TLS-inspecting proxy so LibreWolf can download the force-installed extensions. |
 | `desktop_apps_ublock_origin_enabled` | `true` | Whether to force-install the uBlock Origin extension in the managed browsers (Firefox, LibreWolf, Brave). |
 | `desktop_apps_slack_enabled` | `true` | Whether to install Slack (also gates the Flatpak/Flathub bootstrap). |
@@ -177,6 +178,19 @@ false`) — same posture as Brave above.
   `/usr/local/share/ca-certificates/BITProxyRootCA01.crt`); they are installed
   via the `Certificates.Install` policy (also rendered into the Firefox policy).
   Brave (Chromium) reads `~/.pki/nssdb` and is not affected.
+- The CA alone is not enough: LibreWolf also ships strict public key pinning
+  (`security.cert_pinning.enforcement_level = 2`), so Mozilla's own pinned
+  domains (addons.mozilla.org) still fail behind the proxy with "insecure
+  certificate". The policy engine does not allow this pref, so set
+  `desktop_apps_librewolf_relax_cert_pinning: true`: the role then keeps the line
+  `defaultPref("security.cert_pinning.enforcement_level", 1);` in
+  `~/.config/librewolf/librewolf/librewolf.overrides.cfg` (LibreWolf's documented
+  override file; other lines in it are left alone). Level 1 lets user-added roots
+  satisfy pins. Tested headless against a TLS-inspecting proxy: with the CA policy
+  alone, or with level 1 alone, `addons.mozilla.org` fails; with both it loads.
+  This weakens pinning for roots you installed yourself, so leave it `false`
+  without such a proxy. Removing the variable does not remove the line from the
+  file.
 
 ## Troubleshooting browser extensions
 
@@ -184,8 +198,9 @@ false`) — same posture as Brave above.
   and, behind an inspecting proxy, `Certificates`; tab "Errors" shows parse
   problems), then `about:addons`. If the policy is listed but nothing installs,
   check that HTTPS to addons.mozilla.org works in the browser (certificate
-  error on `https://addons.mozilla.org/` means the proxy CA is missing, see
-  `desktop_apps_browser_ca_certificates`) and restart the browser.
+  error on `https://addons.mozilla.org/` means the proxy CA is missing or the
+  strict pinning is still on, see `desktop_apps_browser_ca_certificates` and
+  `desktop_apps_librewolf_relax_cert_pinning`) and restart the browser.
 - Brave: open `brave://policy` (policy must be listed with status OK; use
   "Reload policies"), then `brave://extensions`. Force-installed extensions are
   marked "Installed by your administrator". Install is attempted at startup and

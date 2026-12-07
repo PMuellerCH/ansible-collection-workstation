@@ -67,3 +67,30 @@
   become: true
   when: desktop_apps_librewolf_enabled
   tags: [librewolf, desktop_apps]
+
+- name: Create the LibreWolf user config directory
+  # ~/.config/librewolf/librewolf is where LibreWolf reads librewolf.overrides.cfg
+  # (the profile root next to profiles.ini); LibreWolf itself creates it 0700.
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/librewolf/librewolf"
+    state: directory
+    mode: "0700"
+  become: false
+  when: desktop_apps_librewolf_enabled and desktop_apps_librewolf_relax_cert_pinning
+  tags: [librewolf, desktop_apps]
+
+- name: Relax LibreWolf's strict certificate pinning (needed behind a TLS-inspecting proxy)
+  # LibreWolf sets security.cert_pinning.enforcement_level = 2 in librewolf.cfg and
+  # its policy engine does not allow this pref, so the documented override file is
+  # used. Level 1 lets a user-added root (desktop_apps_browser_ca_certificates)
+  # satisfy pinned domains such as addons.mozilla.org. Only this one line is
+  # managed; other user overrides in the file are left untouched.
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/librewolf/librewolf/librewolf.overrides.cfg"
+    regexp: '^defaultPref\("security\.cert_pinning\.enforcement_level"'
+    line: 'defaultPref("security.cert_pinning.enforcement_level", 1);'
+    create: true
+    mode: "0600"
+  become: false
+  when: desktop_apps_librewolf_enabled and desktop_apps_librewolf_relax_cert_pinning
+  tags: [librewolf, desktop_apps]

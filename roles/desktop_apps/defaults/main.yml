@@ -23,6 +23,15 @@ desktop_apps_ublock_origin_enabled: true
 # the force-installed extensions from addons.mozilla.org. Default empty.
 desktop_apps_browser_ca_certificates: []
 
+# LibreWolf ships `security.cert_pinning.enforcement_level = 2` (strict public
+# key pinning, librewolf.cfg). With strict pinning a TLS-inspecting proxy breaks
+# every pinned Mozilla domain (addons.mozilla.org) even when its CA is trusted,
+# and the policy engine may not set this pref. When true, the role writes level 1
+# (pins can be bypassed by user-added roots, such as the CA from
+# `desktop_apps_browser_ca_certificates`) to LibreWolf's librewolf.overrides.cfg.
+# Needed together with the CA behind an inspecting proxy; leave false elsewhere.
+desktop_apps_librewolf_relax_cert_pinning: false
+
 desktop_apps_slack_enabled: true
 desktop_apps_teams_enabled: true
 
