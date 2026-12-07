@@ -6,7 +6,7 @@ ai_cli_kiro_enabled: true
 ai_cli_opencode_enabled: true
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ai_cli_claude_code_version: "2.1.335"
+ai_cli_claude_code_version: "2.1.337"
 ai_cli_claude_code_aws_profile: "default"
 ai_cli_claude_code_aws_region: "eu-central-1"
 ai_cli_claude_code_github_token: ""
@@ -40,7 +40,7 @@ ai_cli_mcp_github_bin: "{{ ansible_facts['env']['HOME'] }}/.local/bin/github-mcp
 ai_cli_mcp_github_api_token: "{{ ai_cli_github_api_token }}"
 
 # renovate: datasource=npm depName=renovate-mcp
-ai_cli_mcp_renovate_version: "2.2.5"
+ai_cli_mcp_renovate_version: "2.2.6"
 
 # ---- kiro-cli (Kiro CLI, AI coding agent) ----
 # Grouped here with Claude Code and OpenCode: all three are CLI-first AI coding
@@ -116,7 +116,7 @@ ai_cli_kiro_alias_login: kil
 ai_cli_opencode_bin: "{{ ansible_facts['env']['HOME'] }}/.local/bin/opencode"
 
 # renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.*)$
-ai_cli_opencode_version: "2.4.4"
+ai_cli_opencode_version: "2.4.5"
 ai_cli_opencode_download_base: "https://github.com/anomalyco/opencode/releases/download/v{{ ai_cli_opencode_version }}"
 
 # The Linux x64 release asset. The tarball contains a single flat `opencode`
