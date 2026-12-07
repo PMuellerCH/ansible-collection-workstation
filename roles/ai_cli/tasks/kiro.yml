@@ -31,6 +31,10 @@
     mode: "0700"
     force: true
   become: false
+  register: ai_cli_kiro_install_script_download
+  until: ai_cli_kiro_install_script_download is succeeded
+  retries: 3
+  delay: 15
   when:
     - ai_cli_kiro_enabled
     - not ansible_check_mode

@@ -32,6 +32,10 @@
   check_mode: false
   changed_when: false
   tags: [docker, ansible_dev]
+  register: ansible_dev_docker_gpg_key_download
+  until: ansible_dev_docker_gpg_key_download is succeeded
+  retries: 3
+  delay: 15
 
 - name: Verify the Docker GPG key fingerprint
   # Exactly one primary key, and its fingerprint must equal the pinned value

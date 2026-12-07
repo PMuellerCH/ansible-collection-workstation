@@ -30,6 +30,10 @@
     checksum: "{{ git_delta_catppuccin_checksum }}"
     mode: "0644"
   become: false
+  register: git_delta_theme_download
+  until: git_delta_theme_download is succeeded
+  retries: 3
+  delay: 15
   when: git_delta_enabled
   tags: [delta, git]
 

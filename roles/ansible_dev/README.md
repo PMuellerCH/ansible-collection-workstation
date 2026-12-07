@@ -121,3 +121,10 @@ cd roles/ansible_dev && molecule test
 | OS | Tested |
 | --- | --- |
 | Ubuntu 24.04 | yes |
+
+## Download retries
+
+Downloads (`get_url`) are retried up to 3 times, 15 s apart, so a transient transport error from the upstream host (for
+example `HTTP Error 618: jwt:expired` on an expired signed GitHub asset URL) does not fail the run. The retry is
+`until: <result> is succeeded`, which cannot tell a transport error from a checksum mismatch: a wrong checksum is also
+attempted 3 times and then still fails the play (at most about 45 s of added delay), it is never accepted.

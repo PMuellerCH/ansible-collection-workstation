@@ -26,6 +26,10 @@
     # source URL's basename, so there is no static checksum to keep in sync when Renovate bumps the version.
     checksum: "sha256:{{ media_ncspot_download_base }}/ncspot-v{{ media_ncspot_version }}-linux-x86_64.sha256"
     mode: "0644"
+  register: media_ncspot_download
+  until: media_ncspot_download is succeeded
+  retries: 3
+  delay: 15
   when: media_ncspot_needs_install
 
 - name: Install ncspot binary

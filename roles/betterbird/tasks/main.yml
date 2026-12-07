@@ -115,4 +115,8 @@
     dest: "{{ betterbird_profile_base }}/distribution/extensions/de-CH@dictionaries.addons.mozilla.org.xpi"
     checksum: "{{ betterbird_dict_de_ch_checksum }}"
     mode: "0644"
+  register: betterbird_dictionary_xpi_download
+  until: betterbird_dictionary_xpi_download is succeeded
+  retries: 3
+  delay: 15
   when: not ansible_check_mode
