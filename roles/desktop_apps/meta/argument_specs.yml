@@ -45,6 +45,13 @@ argument_specs:
         elements: str
         required: false
         type: list
+      desktop_apps_librewolf_relax_cert_pinning:
+        default: false
+        description: Set LibreWolf's security.cert_pinning.enforcement_level to 1 in ~/.config/librewolf/librewolf/librewolf.overrides.cfg. LibreWolf's
+          default (2, strict) blocks pinned Mozilla domains such as addons.mozilla.org behind a TLS-inspecting proxy even when the proxy CA is trusted.
+          Use together with desktop_apps_browser_ca_certificates; weakens pinning for user-added roots, so keep false without such a proxy.
+        required: false
+        type: bool
       desktop_apps_slack_enabled:
         default: true
         description: Whether to install Slack (also gates the Flatpak/Flathub bootstrap).

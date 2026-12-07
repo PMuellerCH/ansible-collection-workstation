@@ -119,6 +119,25 @@
           - _desktop_apps_policies_with_ca.policies.Certificates.Install == ['/usr/local/share/ca-certificates/example-proxy-ca.crt']
           - "'ExtensionSettings' in _desktop_apps_policies_with_ca.policies"
 
+    - name: Slurp LibreWolf overrides file
+      ansible.builtin.slurp:
+        path: "{{ ansible_facts['env']['HOME'] }}/.config/librewolf/librewolf/librewolf.overrides.cfg"
+      register: _desktop_apps_librewolf_overrides_raw
+
+    - name: Stat LibreWolf overrides file
+      ansible.builtin.stat:
+        path: "{{ ansible_facts['env']['HOME'] }}/.config/librewolf/librewolf/librewolf.overrides.cfg"
+      register: _desktop_apps_librewolf_overrides_stat
+
+    - name: Assert the strict certificate pinning is relaxed exactly once in the overrides file
+      ansible.builtin.assert:
+        that:
+          - _desktop_apps_librewolf_overrides_stat.stat.mode == '0600'
+          - >-
+            (_desktop_apps_librewolf_overrides_raw.content | b64decode).splitlines()
+            | select('search', 'security.cert_pinning.enforcement_level') | list
+            == ['defaultPref("security.cert_pinning.enforcement_level", 1);']
+
     - name: Assert teams-for-linux is installed
       ansible.builtin.assert:
         that: "'teams-for-linux' in ansible_facts.packages"

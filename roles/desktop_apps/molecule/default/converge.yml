@@ -14,3 +14,4 @@
         # so Molecule actually exercises these code paths.
         desktop_apps_brave_enabled: true
         desktop_apps_librewolf_enabled: true
+        desktop_apps_librewolf_relax_cert_pinning: true
