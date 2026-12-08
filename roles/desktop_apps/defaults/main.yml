@@ -29,6 +29,9 @@ desktop_apps_browser_ca_certificates: []
 # and the policy engine may not set this pref. When true, the role writes level 1
 # (pins can be bypassed by user-added roots, such as the CA from
 # `desktop_apps_browser_ca_certificates`) to LibreWolf's librewolf.overrides.cfg.
+# It also sets `extensions.install.requireBuiltInCerts` to false: LibreWolf
+# otherwise refuses add-on downloads whose certificate chain is not rooted in a
+# built-in CA, which is every download behind an inspecting proxy.
 # Needed together with the CA behind an inspecting proxy; leave false elsewhere.
 desktop_apps_librewolf_relax_cert_pinning: false
 

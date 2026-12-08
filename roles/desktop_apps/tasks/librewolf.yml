@@ -94,3 +94,19 @@
   become: false
   when: desktop_apps_librewolf_enabled and desktop_apps_librewolf_relax_cert_pinning
   tags: [librewolf, desktop_apps]
+
+- name: Allow LibreWolf to download add-ons through a TLS-inspecting proxy
+  # LibreWolf leaves extensions.install.requireBuiltInCerts at true, so add-on
+  # downloads (policy force-install and manual installs) abort with
+  # "Certificate issuer is not built-in" when the proxy CA signs the connection.
+  # Add-on signature verification is not affected. Only this one line is
+  # managed; other user overrides in the file are left untouched.
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/librewolf/librewolf/librewolf.overrides.cfg"
+    regexp: '^defaultPref\("extensions\.install\.requireBuiltInCerts"'
+    line: 'defaultPref("extensions.install.requireBuiltInCerts", false);'
+    create: true
+    mode: "0600"
+  become: false
+  when: desktop_apps_librewolf_enabled and desktop_apps_librewolf_relax_cert_pinning
+  tags: [librewolf, desktop_apps]

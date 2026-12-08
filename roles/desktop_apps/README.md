@@ -39,7 +39,7 @@ role — it ships pre-installed with most Ubuntu desktop images.
 | `desktop_apps_brave_enabled` | `false` | Whether to install Brave as an opt-in alternative browser, with crypto wallet/rewards features disabled via managed policy. Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_librewolf_enabled` | `false` | Whether to install LibreWolf as an opt-in alternative browser (via extrepo). Default false — Firefox stays the default for every consumer of this role unless explicitly toggled on. |
 | `desktop_apps_bitwarden_extension_enabled` | `true` | Whether to force-install the Bitwarden extension in the managed browsers (Firefox, LibreWolf, Brave). Set to `false` when Bitwarden is not used. |
-| `desktop_apps_librewolf_relax_cert_pinning` | `false` | Write `security.cert_pinning.enforcement_level` 1 into LibreWolf's `librewolf.overrides.cfg`; behind a TLS-inspecting proxy LibreWolf's strict default (2) blocks addons.mozilla.org even with the proxy CA trusted. Use together with `desktop_apps_browser_ca_certificates`. |
+| `desktop_apps_librewolf_relax_cert_pinning` | `false` | Write `security.cert_pinning.enforcement_level` 1 and `extensions.install.requireBuiltInCerts` false into LibreWolf's `librewolf.overrides.cfg`; behind a TLS-inspecting proxy LibreWolf's strict pinning default (2) blocks addons.mozilla.org and its built-in-CA requirement rejects add-on downloads, even with the proxy CA trusted. Use together with `desktop_apps_browser_ca_certificates`. |
 | `desktop_apps_browser_ca_certificates` | `[]` | Absolute paths of extra CA certificates Firefox/LibreWolf must trust (`Certificates.Install` policy); needed behind a TLS-inspecting proxy so LibreWolf can download the force-installed extensions. |
 | `desktop_apps_ublock_origin_enabled` | `true` | Whether to force-install the uBlock Origin extension in the managed browsers (Firefox, LibreWolf, Brave). |
 | `desktop_apps_slack_enabled` | `true` | Whether to install Slack (also gates the Flatpak/Flathub bootstrap). |
@@ -191,6 +191,14 @@ false`) — same posture as Brave above.
   This weakens pinning for roots you installed yourself, so leave it `false`
   without such a proxy. Removing the variable does not remove the line from the
   file.
+- Pinning is still not enough for the add-on download itself: LibreWolf keeps
+  `extensions.install.requireBuiltInCerts = true`, so add-on downloads (policy
+  force-install and manual installs) abort with "Certificate issuer is not
+  built-in" when the proxy CA signs the connection. `about:policies` then shows
+  `ExtensionSettings` as "Not fully applied" and nothing is installed. The same
+  variable therefore also keeps
+  `defaultPref("extensions.install.requireBuiltInCerts", false);` in the
+  overrides file. Add-on signature verification stays active.
 
 ## Troubleshooting browser extensions
 
