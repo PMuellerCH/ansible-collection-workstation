@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.3.2](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.3.1...3.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* allow LibreWolf add-on downloads behind a TLS-inspecting proxy ([#337](https://github.com/PMuellerCH/ansible-collection-workstation/issues/337)) ([#338](https://github.com/PMuellerCH/ansible-collection-workstation/issues/338)) ([7539cfe](https://github.com/PMuellerCH/ansible-collection-workstation/commit/7539cfe1b03e11728fed00d2746b81c4b3cd2da7))
+
+
+### Miscellaneous
+
+* **deps:** update dependency anomalyco/opencode to v2.4.6 ([#341](https://github.com/PMuellerCH/ansible-collection-workstation/issues/341)) ([1d2d6f7](https://github.com/PMuellerCH/ansible-collection-workstation/commit/1d2d6f73e4bdc68fdbd8b02fc460eab97921a563))
+* **deps:** update dependency aws/aws-cli to v2.43.4 ([#339](https://github.com/PMuellerCH/ansible-collection-workstation/issues/339)) ([4c40c8b](https://github.com/PMuellerCH/ansible-collection-workstation/commit/4c40c8bd46a7a4310c842780272b3c8839b20b2a))
+* **deps:** update dependency boto3 to v1.44.20 ([#340](https://github.com/PMuellerCH/ansible-collection-workstation/issues/340)) ([4c986c5](https://github.com/PMuellerCH/ansible-collection-workstation/commit/4c986c5c23377139009d072589ea7dda4b4f111b))
+
 ## [3.3.1](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.3.0...3.3.1) (2026-12-07)
 
 
