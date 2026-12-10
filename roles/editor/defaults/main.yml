@@ -28,7 +28,7 @@ editor_presenterm_plugin_enabled: true
 editor_neovim_lazy_sync_enabled: true
 
 # renovate: datasource=github-releases depName=neovim/neovim extractVersion=^v(?<version>.*)$
-editor_neovim_version: "0.12.7"
+editor_neovim_version: "0.13.0"
 editor_presenterm_enabled: true
 
 # renovate: datasource=github-releases depName=mfontanini/presenterm extractVersion=^v(?<version>.*)$
