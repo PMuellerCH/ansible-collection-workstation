@@ -1,5 +1,35 @@
 # Changelog
 
+## [3.3.3](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.3.2...3.3.3) (2026-12-12)
+
+
+### Miscellaneous
+
+* **deps:** update dependency @anthropic-ai/claude-code to v2.1.341 ([#356](https://github.com/PMuellerCH/ansible-collection-workstation/issues/356)) ([41c371b](https://github.com/PMuellerCH/ansible-collection-workstation/commit/41c371be54f18d86e010982d2f2b88dd636f0bcc))
+* **deps:** update dependency @anthropic-ai/claude-code to v2.1.346 ([#364](https://github.com/PMuellerCH/ansible-collection-workstation/issues/364)) ([8fce476](https://github.com/PMuellerCH/ansible-collection-workstation/commit/8fce4769e9c67a3b74422b9474c4c69b2ceae833))
+* **deps:** update dependency amazon.aws to v12.2.0 ([#354](https://github.com/PMuellerCH/ansible-collection-workstation/issues/354)) ([4748619](https://github.com/PMuellerCH/ansible-collection-workstation/commit/4748619da06b324054fd284eb76b0304103a101a))
+* **deps:** update dependency anomalyco/opencode to v2.5.0 ([#349](https://github.com/PMuellerCH/ansible-collection-workstation/issues/349)) ([aac7c2d](https://github.com/PMuellerCH/ansible-collection-workstation/commit/aac7c2d8de30ed410255874867a0a636a8d11f36))
+* **deps:** update dependency anomalyco/opencode to v2.5.1 ([#353](https://github.com/PMuellerCH/ansible-collection-workstation/issues/353)) ([4bfbf81](https://github.com/PMuellerCH/ansible-collection-workstation/commit/4bfbf81e71be39dd2192efc28c915709775c581f))
+* **deps:** update dependency astral-sh/uv to v0.13.14 ([#357](https://github.com/PMuellerCH/ansible-collection-workstation/issues/357)) ([1090ada](https://github.com/PMuellerCH/ansible-collection-workstation/commit/1090adab8f611d0b997d555c6553b610d0b680bc))
+* **deps:** update dependency aws/aws-cli to v2.43.5 ([#345](https://github.com/PMuellerCH/ansible-collection-workstation/issues/345)) ([c0ec9b4](https://github.com/PMuellerCH/ansible-collection-workstation/commit/c0ec9b432a899143c148e43a2eaa674f079bf4a1))
+* **deps:** update dependency aws/aws-cli to v2.43.6 ([#350](https://github.com/PMuellerCH/ansible-collection-workstation/issues/350)) ([3de5817](https://github.com/PMuellerCH/ansible-collection-workstation/commit/3de58171da86e1cb79784ba3a818f67a3fa70949))
+* **deps:** update dependency aws/aws-cli to v2.43.7 ([#358](https://github.com/PMuellerCH/ansible-collection-workstation/issues/358)) ([6fcec0d](https://github.com/PMuellerCH/ansible-collection-workstation/commit/6fcec0dfd51427243e5ea667c5054860a6a9d89b))
+* **deps:** update dependency bitwarden/clients to v2026.11.1 ([#359](https://github.com/PMuellerCH/ansible-collection-workstation/issues/359)) ([960c533](https://github.com/PMuellerCH/ansible-collection-workstation/commit/960c5336ac1271d31ac3e4c0c867686d0fe65f19))
+* **deps:** update dependency boto3 to v1.44.21 ([#347](https://github.com/PMuellerCH/ansible-collection-workstation/issues/347)) ([69d5bfb](https://github.com/PMuellerCH/ansible-collection-workstation/commit/69d5bfb023be847a9f92cd666e70f88aeccd565a))
+* **deps:** update dependency boto3 to v1.44.22 ([#351](https://github.com/PMuellerCH/ansible-collection-workstation/issues/351)) ([7850ca6](https://github.com/PMuellerCH/ansible-collection-workstation/commit/7850ca6e02ab510362c18561679ec421b7f11de5))
+* **deps:** update dependency boto3 to v1.44.23 ([#360](https://github.com/PMuellerCH/ansible-collection-workstation/issues/360)) ([6430d76](https://github.com/PMuellerCH/ansible-collection-workstation/commit/6430d76f4b797ed9f317da133b87500ea7f08eee))
+* **deps:** update dependency community.crypto to v3.6.1 ([#362](https://github.com/PMuellerCH/ansible-collection-workstation/issues/362)) ([bded0d8](https://github.com/PMuellerCH/ansible-collection-workstation/commit/bded0d87d55b8fbfd4a1b3dd3d1de25db6ac8275))
+* **deps:** update dependency community.docker to v5.4.2 ([#363](https://github.com/PMuellerCH/ansible-collection-workstation/issues/363)) ([5f652ae](https://github.com/PMuellerCH/ansible-collection-workstation/commit/5f652aec611e919fc676f0d8c44cd34676fdb3ff))
+* **deps:** update dependency community.postgresql to v5.1.5 ([#365](https://github.com/PMuellerCH/ansible-collection-workstation/issues/365)) ([b6b0ee2](https://github.com/PMuellerCH/ansible-collection-workstation/commit/b6b0ee2ee3f33dc13deb5e8ff6b8bd47c652e659))
+* **deps:** update dependency floci-io/floci-cli to v1.1.1 ([#325](https://github.com/PMuellerCH/ansible-collection-workstation/issues/325)) ([9850980](https://github.com/PMuellerCH/ansible-collection-workstation/commit/98509800c26edc769a50368417e53d6bc4e6cb67))
+* **deps:** update dependency ismaelmartinez/teams-for-linux to v2.34.0 ([#367](https://github.com/PMuellerCH/ansible-collection-workstation/issues/367)) ([6cdca6b](https://github.com/PMuellerCH/ansible-collection-workstation/commit/6cdca6b10dca0ee0a6965ae7e3c30c63804b80f1))
+* **deps:** update dependency kubernetes/kubernetes to v1.37.4 ([#348](https://github.com/PMuellerCH/ansible-collection-workstation/issues/348)) ([551e4bb](https://github.com/PMuellerCH/ansible-collection-workstation/commit/551e4bba2e357d0d7bd35f1f43efc7d074457395))
+* **deps:** update dependency mcp-proxy-for-aws-cli to v2.0.1 ([#344](https://github.com/PMuellerCH/ansible-collection-workstation/issues/344)) ([d3f8771](https://github.com/PMuellerCH/ansible-collection-workstation/commit/d3f87718739c6b29509972f5dae19063bc83f4cf))
+* **deps:** update dependency neovim/neovim to v0.13.0 ([#355](https://github.com/PMuellerCH/ansible-collection-workstation/issues/355)) ([3367dd1](https://github.com/PMuellerCH/ansible-collection-workstation/commit/3367dd166de621f89267b6882887f04588a89ce7))
+* **deps:** update dependency renovate-mcp to v2.3.0 ([#366](https://github.com/PMuellerCH/ansible-collection-workstation/issues/366)) ([523a7e6](https://github.com/PMuellerCH/ansible-collection-workstation/commit/523a7e601efc03ac9a4da7806ddb16ce16c2d989))
+* **deps:** update googleapis/release-please-action digest to 21a2b05 ([#343](https://github.com/PMuellerCH/ansible-collection-workstation/issues/343)) ([1fa5c36](https://github.com/PMuellerCH/ansible-collection-workstation/commit/1fa5c36f2e8b9e017a0bc794049346104c50f719))
+* **deps:** update googleapis/release-please-action digest to 668c1de ([#352](https://github.com/PMuellerCH/ansible-collection-workstation/issues/352)) ([2bf4022](https://github.com/PMuellerCH/ansible-collection-workstation/commit/2bf402253a65b8448e528d4818b1cd8a493bb50a))
+
 ## [3.3.2](https://github.com/PMuellerCH/ansible-collection-workstation/compare/3.3.1...3.3.2) (2026-12-08)
 
 
