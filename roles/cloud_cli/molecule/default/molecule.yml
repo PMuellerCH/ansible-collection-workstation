@@ -4,7 +4,7 @@ driver:
 
 platforms:
   - name: cloud-cli-ubuntu2404
-    image: geerlingguy/docker-ubuntu2404-ansible:latest@sha256:178626f57e1bb38adcf5c16f86c2c6cc48ad104defdac2d1b1fdd2d0fc09e80d
+    image: geerlingguy/docker-ubuntu2404-ansible:latest@sha256:1429b3dd5fa4d141105cd24aa2e07c13927da4e68291ba37b1c035ea67556a85
     pre_build_image: true
     privileged: true
     cgroupns_mode: host
