@@ -84,7 +84,7 @@ cli_tools_doggo_version: "1.5.1"
 cli_tools_ctty_version: "1.4.3"
 
 # renovate: datasource=github-releases depName=01mf02/jaq extractVersion=^v(?<version>.*)$
-cli_tools_jaq_version: "3.2.0"
+cli_tools_jaq_version: "3.3.0"
 
 # 01mf02/jaq publishes no checksum file; the binary checksum is derived at run
 # time from GitHub's per-asset digest (see tasks/main.yml).
